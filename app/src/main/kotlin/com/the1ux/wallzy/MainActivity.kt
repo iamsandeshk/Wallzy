@@ -9,30 +9,39 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigationevent.NavigationEvent
+import com.the1ux.wallzy.auto.AutoChangeRoute
+import com.the1ux.wallzy.common.Hero
+import com.the1ux.wallzy.common.LocalHero
+import com.the1ux.wallzy.common.LocalLookImages
 import com.the1ux.wallzy.common.LocalWallpaperImages
+import com.the1ux.wallzy.common.Page
+import com.the1ux.wallzy.common.PageMotion
+import com.the1ux.wallzy.common.PageTransitions
 import com.the1ux.wallzy.common.WallpaperSetter
 import com.the1ux.wallzy.common.wallpaperIsActive
 import com.the1ux.wallzy.detail.DetailRoute
 import com.the1ux.wallzy.detail.DetailViewModel
+import com.the1ux.wallzy.engine.image.LookImages
 import com.the1ux.wallzy.engine.image.WallpaperImages
 import com.the1ux.wallzy.glass.GlassStyle
 import com.the1ux.wallzy.glass.LocalGlassStyle
@@ -54,6 +63,8 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var images: WallpaperImages
 
+    @Inject lateinit var looks: LookImages
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
@@ -63,6 +74,8 @@ class MainActivity : ComponentActivity() {
             val state by library.state.collectAsStateWithLifecycle()
             CompositionLocalProvider(
                 LocalWallpaperImages provides images,
+                LocalLookImages provides looks,
+                LocalHero provides remember { Hero() },
                 LocalGlassStyle provides GlassStyle(state.settings.glassTint, state.settings.haptics),
             ) {
                 WallzyNavigation(rememberNavController(), state, library)
@@ -88,6 +101,8 @@ private fun WallzyNavigation(nav: NavHostController, state: LibraryState, librar
             if (wallpaper != null) go("studio?wallpaper=${Uri.encode(wallpaper.id)}&style=${Uri.encode(style)}")
         },
         openSearch = { go("search") },
+        openLook = { go("studio?look=${it.id}") },
+        openAutoChange = { go("auto") },
         openPaywall = { go("paywall") },
         openLicences = { go("licences") },
         choosePhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
@@ -96,33 +111,60 @@ private fun WallzyNavigation(nav: NavHostController, state: LibraryState, librar
         update = library::update,
     )
 
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val pages = remember(direction) { PageTransitions(direction) }
+    // Android lets you swipe back from either edge; the page follows the finger.
+    fun held(edge: Int) = PageTransitions(if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1, PageTransitions.HeldEasing)
+
     NavHost(
         nav,
         startDestination = "main",
         Modifier.fillMaxSize().background(Palette.Background),
-        enterTransition = { fadeIn() + scaleIn(initialScale = 0.94f) },
-        exitTransition = { fadeOut() },
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { fadeOut() + scaleOut(targetScale = 0.94f) },
+        enterTransition = { pages.arrive(motion(targetState, initialState)) },
+        exitTransition = { pages.recede(motion(targetState, initialState)) },
+        popEnterTransition = { pages.reveal(motion(initialState, targetState)) },
+        popExitTransition = { pages.leave(motion(initialState, targetState)) },
+        predictivePopEnterTransition = { edge -> held(edge).reveal(motion(initialState, targetState).whenHeld()) },
+        predictivePopExitTransition = { edge -> held(edge).leave(motion(initialState, targetState).whenHeld()) },
     ) {
-        composable("main") { MainScreen(state, wallpaperIsActive(), actions) }
-        composable("category/{name}") {
-            CategoryScreen(it.arguments?.getString("name").orEmpty(), state, actions.openWallpaper, back)
-        }
-        composable("search") { SearchScreen(state, actions.openWallpaper, back) }
-        composable("licences") { LicencesScreen(back) }
-        composable("paywall") { PaywallScreen(back) }
-        composable("wallpaper/{${DetailViewModel.ARG_ID}}") {
-            DetailRoute(back, { go("studio?wallpaper=${Uri.encode(it)}") }, actions.openPaywall)
-        }
-        composable(
-            "studio?photo={photo}&wallpaper={wallpaper}&style={style}",
-            arguments = listOf(StudioViewModel.ARG_PHOTO, StudioViewModel.ARG_WALLPAPER, StudioViewModel.ARG_STYLE).map {
+        fun page(route: String, zoom: Boolean = false, content: @Composable (NavBackStackEntry) -> Unit) = composable(
+            route,
+            arguments = StudioViewModel.ARGS.filter { "{$it}" in route }.map {
                 navArgument(it) {
                     type = NavType.StringType
                     nullable = true
                 }
             },
-        ) { StudioRoute(back, actions.openPaywall) }
+        ) { entry -> Page(zoom, { nav.previousBackStackEntry?.id == entry.id }) { content(entry) } }
+
+        page("main") { MainScreen(state, wallpaperIsActive(), actions) }
+        page("category/{name}") {
+            CategoryScreen(it.arguments?.getString("name").orEmpty(), state, actions.openWallpaper, back)
+        }
+        page("search") { SearchScreen(state, actions.openWallpaper, back) }
+        page("licences") { LicencesScreen(back) }
+        page("auto") { AutoChangeRoute(back) }
+        page(PAYWALL) { PaywallScreen(back) }
+        page("$WALLPAPER/{${DetailViewModel.ARG_ID}}", zoom = true) {
+            DetailRoute(back, { go("studio?wallpaper=${Uri.encode(it)}") }, actions.openPaywall)
+        }
+        page(StudioViewModel.ARGS.joinToString("&", "studio?") { "$it={$it}" }) { StudioRoute(back, actions.openPaywall) }
     }
 }
+
+private const val WALLPAPER = "wallpaper"
+private const val PAYWALL = "paywall"
+
+/** How [top] moves when it opens over, or closes to reveal, [below]. */
+private fun motion(top: NavBackStackEntry, below: NavBackStackEntry): PageMotion {
+    val route = top.destination.route.orEmpty()
+    return when {
+        route == PAYWALL -> PageMotion.RISE
+        route.startsWith(WALLPAPER) -> PageMotion.ZOOM
+        below.destination.route.orEmpty().startsWith(WALLPAPER) -> PageMotion.BLEND
+        else -> PageMotion.SLIDE
+    }
+}
+
+/** A blend has nothing to hold on to, so under a finger the page slides instead. */
+private fun PageMotion.whenHeld() = if (this == PageMotion.BLEND) PageMotion.SLIDE else this

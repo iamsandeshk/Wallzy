@@ -1,8 +1,6 @@
 package com.the1ux.wallzy.main
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -17,8 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,19 +26,24 @@ import androidx.compose.ui.unit.dp
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.Notice
 import com.the1ux.wallzy.common.screenPadding
+import com.the1ux.wallzy.common.tabTransition
 import com.the1ux.wallzy.domain.AppSettings
 import com.the1ux.wallzy.domain.CatalogState
+import com.the1ux.wallzy.domain.FavouriteLook
 import com.the1ux.wallzy.domain.Wallpaper
 import com.the1ux.wallzy.glass.GlassIconButton
 import com.the1ux.wallzy.glass.GlassScaffold
 import com.the1ux.wallzy.glass.GlassTab
 import com.the1ux.wallzy.glass.GlassTabBar
 import com.the1ux.wallzy.glass.Lucide
+import com.the1ux.wallzy.glass.TabBarHeight
 
 /** Everything the main tabs can ask the app to do. */
 data class MainActions(
     val openWallpaper: (Wallpaper) -> Unit = {},
     val openCategory: (String) -> Unit = {},
+    val openLook: (FavouriteLook) -> Unit = {},
+    val openAutoChange: () -> Unit = {},
     val openStyle: (styleId: String) -> Unit = {},
     val openSearch: () -> Unit = {},
     val openPaywall: () -> Unit = {},
@@ -57,9 +60,9 @@ fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActio
     val saved = rememberSaveableStateHolder()
     GlassScaffold(
         content = {
-            AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { shown ->
+            AnimatedContent(tab, transitionSpec = { tabTransition(targetState > initialState).let { (enter, exit) -> enter togetherWith exit } }, label = "tab") { shown ->
                 saved.SaveableStateProvider(shown) {
-                    val padding = screenPadding(bottom = 104.dp)
+                    val padding = screenPadding(bottom = 100.dp)
                     if (shown != SETTINGS && state.catalog == CatalogState.Failed) {
                         Notice(
                             Lucide.CircleAlert,
@@ -102,7 +105,7 @@ fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActio
                     { tab = it },
                     Modifier.weight(1f),
                 )
-                GlassIconButton(Lucide.Search, stringResource(R.string.search), actions.openSearch, size = 64.dp)
+                GlassIconButton(Lucide.Search, stringResource(R.string.search), actions.openSearch, size = TabBarHeight)
             }
         },
     )

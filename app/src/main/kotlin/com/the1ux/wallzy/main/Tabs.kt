@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -40,10 +41,10 @@ import com.the1ux.wallzy.BuildConfig
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.Card
 import com.the1ux.wallzy.common.ClockThumb
+import com.the1ux.wallzy.common.LookThumb
 import com.the1ux.wallzy.common.Notice
 import com.the1ux.wallzy.common.ScreenTitle
 import com.the1ux.wallzy.common.WallpaperCard
-import com.the1ux.wallzy.common.WallpaperGrid
 import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.currentMoment
 import com.the1ux.wallzy.domain.ClockSpec
@@ -203,19 +204,48 @@ fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingVal
 
 @Composable
 fun FavouritesTab(state: LibraryState, actions: MainActions, padding: PaddingValues, onBrowse: () -> Unit) {
-    WallpaperGrid(
-        state.favourites, emptyList(), actions.openWallpaper, padding,
-        header = { ScreenTitle(stringResource(R.string.tab_favourites)) },
-        empty = {
-            Notice(
-                Lucide.Heart,
-                stringResource(R.string.favourites_empty_title),
-                stringResource(R.string.favourites_empty),
-                action = stringResource(R.string.browse),
-                onAction = onBrowse,
-            )
-        },
-    )
+    val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    val card = Modifier.fillMaxWidth().aspectRatio(0.56f)
+    LazyVerticalGrid(
+        GridCells.Adaptive(150.dp),
+        Modifier.fillMaxSize(),
+        contentPadding = padding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = whole) { ScreenTitle(stringResource(R.string.tab_favourites)) }
+        if (state.looks.isEmpty() && state.favourites.isEmpty()) {
+            item(span = whole) {
+                Notice(
+                    Lucide.Heart,
+                    stringResource(R.string.favourites_empty_title),
+                    stringResource(R.string.favourites_empty),
+                    action = stringResource(R.string.browse),
+                    onAction = onBrowse,
+                )
+            }
+        }
+        if (state.looks.isNotEmpty()) {
+            item(span = whole) { Section(stringResource(R.string.favourites_looks)) }
+            items(state.looks, key = { "look-${it.id}" }) { look ->
+                val name = state.wallpapers.find { it.id == look.wallpaperId }?.name ?: stringResource(R.string.your_photo)
+                val description = stringResource(R.string.look_description, name)
+                Box(
+                    Modifier.animateItem()
+                        .pressable { actions.openLook(look) }
+                        .then(card)
+                        .clip(RoundedCornerShape(26.dp))
+                        .semantics(mergeDescendants = true) { contentDescription = description },
+                ) { LookThumb(look, Modifier.fillMaxSize()) }
+            }
+        }
+        if (state.favourites.isNotEmpty()) {
+            if (state.looks.isNotEmpty()) item(span = whole) { Section(stringResource(R.string.favourites_wallpapers)) }
+            items(state.favourites, key = { it.id }) {
+                WallpaperCard(it, false, { actions.openWallpaper(it) }, Modifier.animateItem().then(card))
+            }
+        }
+    }
 }
 
 @Composable
@@ -249,6 +279,8 @@ fun SettingsTab(state: LibraryState, wallpaperActive: Boolean, actions: MainActi
                 ToggleRow(stringResource(R.string.tilt), settings.tilt, { v -> actions.update { it.copy(tilt = v) } })
             }
         }
+        item { GroupTitle(R.string.auto_group) }
+        item { Card { LinkRow(Lucide.RefreshCw, stringResource(R.string.auto_title), actions.openAutoChange) } }
         item { GroupTitle(R.string.settings_about) }
         item {
             Card {
@@ -303,12 +335,12 @@ private fun ProCard(isPro: Boolean, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun GroupTitle(text: Int) = Label(
+fun GroupTitle(text: Int) = Label(
     stringResource(text), Modifier.padding(start = 6.dp, top = 8.dp).semantics { heading() }, Type.Caption, Palette.SecondaryText,
 )
 
 @Composable
-private fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
+fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
     Row(
         Modifier.pressable(onClick = onClick).fillMaxWidth().height(50.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

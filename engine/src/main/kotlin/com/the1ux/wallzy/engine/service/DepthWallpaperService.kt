@@ -20,10 +20,14 @@ import android.view.SurfaceHolder
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.the1ux.wallzy.domain.AppliedWallpaper
+import com.the1ux.wallzy.domain.AutoChangeRepository
 import com.the1ux.wallzy.domain.SceneSpec
 import com.the1ux.wallzy.domain.WallpaperRepository
 import com.the1ux.wallzy.domain.isVisibleOn
+import com.the1ux.wallzy.domain.nextDue
+import com.the1ux.wallzy.domain.nowHere
 import com.the1ux.wallzy.domain.resolveSurface
+import com.the1ux.wallzy.engine.change.WallpaperRotator
 import com.the1ux.wallzy.engine.image.DemoWallpapers
 import com.the1ux.wallzy.engine.image.LayerStore
 import com.the1ux.wallzy.engine.clock.ClockMoment
@@ -32,13 +36,16 @@ import com.the1ux.wallzy.engine.scene.SceneRenderer
 import com.the1ux.wallzy.engine.scene.TiltFilter
 import com.the1ux.wallzy.engine.scene.TiltSensor
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.Duration
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -48,6 +55,10 @@ class DepthWallpaperService : WallpaperService() {
     @Inject lateinit var store: LayerStore
 
     @Inject lateinit var demos: DemoWallpapers
+
+    @Inject lateinit var auto: AutoChangeRepository
+
+    @Inject lateinit var rotator: WallpaperRotator
 
     override fun onCreateEngine(): Engine = DepthEngine()
 
@@ -71,6 +82,11 @@ class DepthWallpaperService : WallpaperService() {
         private lateinit var tiltSensor: TiltSensor
         private var layers: SceneLayers? = null
         private var scene = SceneSpec()
+
+        /** The wallpaper being replaced, and how much of it still shows. */
+        private var old: Pair<SceneLayers, SceneSpec>? = null
+        private var oldAlpha = 0f
+        private val oldRenderer by lazy { SceneRenderer(this@DepthWallpaperService) }
         private var moment: ClockMoment? = null
         private var clockAlpha = 1f
         private var clockTarget = 1f
@@ -102,9 +118,16 @@ class DepthWallpaperService : WallpaperService() {
         private val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
-                    Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_OFF -> updateSurface(animate = true)
+                    Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_OFF -> {
+                        updateSurface(animate = true)
+                        // Best done with the screen off, so the new picture is simply there next time.
+                        if (intent.action == Intent.ACTION_SCREEN_OFF) changeIfDue()
+                    }
                     PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> render.post(::updateSensor)
-                    else -> render.post(minuteTick)
+                    else -> {
+                        render.post(minuteTick)
+                        changeIfDue()
+                    }
                 }
             }
         }
@@ -121,21 +144,42 @@ class DepthWallpaperService : WallpaperService() {
                 )
             }
             scope.launch { repository.applied.collectLatest(::show) }
+            if (!isPreview) scope.launch { followSchedule() }
+        }
+
+        private suspend fun followSchedule() {
+            combine(auto.config, auto.status, ::Pair).collectLatest { (config, status) ->
+                val due = config.nextDue(status, nowHere()) ?: return@collectLatest
+                // Does not run while the phone sleeps; becoming visible catches up.
+                delay(Duration.between(nowHere(), due).toMillis().coerceAtLeast(0))
+                changeIfDue()
+            }
+        }
+
+        /** Runs on its own, because finishing a change restarts [followSchedule]. */
+        private fun changeIfDue() {
+            if (!isPreview) scope.launch { rotator.changeIfDue() }
         }
 
         private suspend fun show(applied: AppliedWallpaper?) {
             val key = applied?.id ?: DEFAULT_DEMO
+            val newScene = applied?.scene ?: SceneSpec()
+            var newLayers: SceneLayers? = null
             if (key != loadedId) {
                 val loaded = applied?.let { store.load(it.id, it.hasSubject) } ?: demos.layers(DEFAULT_DEMO)
                 loadedId = key
-                render.post { layers = loaded }
+                newLayers = loaded
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     colors = WallpaperColors.fromBitmap(loaded.background)
                     notifyColorsChanged()
                 }
             }
-            val newScene = applied?.scene ?: SceneSpec()
             render.post {
+                newLayers?.let {
+                    old = layers?.takeIf { visible }?.let { shown -> shown to scene }
+                    oldAlpha = if (old == null) 0f else 1f
+                    layers = it
+                }
                 scene = newScene
                 updateSensor()
                 requestFrame()
@@ -148,7 +192,10 @@ class DepthWallpaperService : WallpaperService() {
 
         override fun onVisibilityChanged(visible: Boolean) {
             if (visible) registerReceiver() else unregisterReceiver()
-            if (visible) updateSurface(animate = false)
+            if (visible) {
+                updateSurface(animate = false)
+                changeIfDue()
+            }
             render.post {
                 this.visible = visible
                 updateSensor()
@@ -234,8 +281,10 @@ class DepthWallpaperService : WallpaperService() {
             } else {
                 clockAlpha + if (clockTarget > clockAlpha) step else -step
             }
+            oldAlpha = (oldAlpha - dt / CHANGE_SECONDS).coerceAtLeast(0f)
+            if (oldAlpha == 0f) old = null
             drawFrame()
-            if (!tilt.isSettled || clockAlpha != clockTarget) {
+            if (!tilt.isSettled || clockAlpha != clockTarget || old != null) {
                 lastFrameNanos = now
                 requestFrame()
             } else {
@@ -252,6 +301,11 @@ class DepthWallpaperService : WallpaperService() {
                     val canvas = surfaceHolder.surface.lockHardwareCanvas()
                     try {
                         renderer.draw(canvas, width, height, current, scene, now, tilt.x, tilt.y, clockAlpha)
+                        old?.let { (oldLayers, oldScene) ->
+                            canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (255 * oldAlpha).toInt())
+                            oldRenderer.draw(canvas, width, height, oldLayers, oldScene, now, tilt.x, tilt.y, clockAlpha)
+                            canvas.restore()
+                        }
                     } finally {
                         surfaceHolder.surface.unlockCanvasAndPost(canvas)
                     }
@@ -293,6 +347,7 @@ class DepthWallpaperService : WallpaperService() {
         const val TAG = "DepthWallpaper"
         const val DEFAULT_DEMO = "peak"
         const val CLOCK_FADE_SECONDS = 0.25f
+        const val CHANGE_SECONDS = 0.7f
         const val MAX_FRAME_GAP = 0.05f
     }
 }

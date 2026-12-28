@@ -15,6 +15,11 @@ import com.the1ux.wallzy.domain.PresetRepository
 import com.the1ux.wallzy.domain.SceneSpec
 import com.the1ux.wallzy.domain.SettingsRepository
 import com.the1ux.wallzy.domain.WallpaperCatalog
+import com.the1ux.wallzy.engine.change.WallpaperRotator.Companion.PHOTO_CLOCK_WIDTH
+import com.the1ux.wallzy.engine.change.WallpaperRotator.Companion.PHOTO_STYLE
+import com.the1ux.wallzy.engine.change.WallpaperRotator.Companion.TYPICAL_HEIGHT
+import com.the1ux.wallzy.engine.change.WallpaperRotator.Companion.TYPICAL_WIDTH
+import com.the1ux.wallzy.engine.image.FavouriteLooks
 import com.the1ux.wallzy.engine.image.LayerBuilder
 import com.the1ux.wallzy.engine.image.PhotoLoader
 import com.the1ux.wallzy.engine.image.SegmentationResult
@@ -36,7 +41,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -44,6 +51,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface StudioStage {
+    /** Opening something that is already on the phone, which is too quick to be worth a message. */
+    data object Opening : StudioStage
+
     data class Loading(@param:StringRes val message: Int) : StudioStage
 
     data class Failed(@param:StringRes val message: Int) : StudioStage
@@ -59,6 +69,12 @@ data class StudioState(
     val scene: SceneSpec = SceneSpec(),
     @param:StringRes val notice: Int? = null,
     val saving: Boolean = false,
+    /** The catalogue wallpaper being customised, or null for a photo. */
+    val wallpaperId: String? = null,
+    /** Where a saved look keeps this exact cutout, when it is not the catalogue's own. */
+    val layersId: String? = null,
+    /** True for photos and repaired cutouts, whose layers must be stored to be kept. */
+    val ownLayers: Boolean = false,
     /** A Pro wallpaper that has not been unlocked. */
     val isProWallpaper: Boolean = false,
 )
@@ -73,10 +89,14 @@ class StudioViewModel @Inject constructor(
     private val segmenter: SubjectSegmenter,
     private val applyWallpaper: ApplyWallpaper,
     private val presetStore: PresetRepository,
+    private val looks: FavouriteLooks,
     private val settings: SettingsRepository,
     entitlements: Entitlements,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(StudioState())
+    private val _state = MutableStateFlow(
+        if (args.get<String>(ARG_PHOTO) != null) StudioState(ownLayers = true)
+        else StudioState(StudioStage.Opening, wallpaperId = args[ARG_WALLPAPER]),
+    )
     val state = _state.asStateFlow()
 
     private val _events = Channel<ApplyResult>(Channel.BUFFERED)
@@ -84,6 +104,16 @@ class StudioViewModel @Inject constructor(
 
     val presets = presetStore.presets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val isPro = entitlements.isPro.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** The favourite that looks exactly like what is on screen, if there is one. */
+    private val saved = combine(_state, looks.looks) { now, all ->
+        all.find {
+            it.scene == now.scene && it.wallpaperId == now.wallpaperId && it.layersId == now.layersId &&
+                (now.layersId != null || !now.ownLayers)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val isFavourite = saved.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private var savingLook = false
 
     private var mask: Mask? = null
 
@@ -108,9 +138,14 @@ class StudioViewModel @Inject constructor(
                     it.copy(clock = clock, tilt = it.tilt.copy(enabled = defaults.tilt))
                 }
                 val wallpaper = args.get<String>(ARG_WALLPAPER)
-                if (wallpaper != null) loadWallpaper(wallpaper) else loadPhoto(checkNotNull(args[ARG_PHOTO]))
+                val look = args.get<String>(ARG_LOOK)?.toLongOrNull()
+                when {
+                    look != null -> loadLook(look)
+                    wallpaper != null -> loadWallpaper(wallpaper)
+                    else -> loadPhoto(checkNotNull(args[ARG_PHOTO]))
+                }
             } catch (_: IOException) {
-                fail(R.string.error_photo)
+                fail(if (args.get<String>(ARG_PHOTO) != null) R.string.error_photo else R.string.error_wallpaper)
             } catch (_: OutOfMemoryError) {
                 fail(R.string.error_memory)
             }
@@ -118,17 +153,10 @@ class StudioViewModel @Inject constructor(
     }
 
     private suspend fun loadWallpaper(id: String) {
-        val wallpapers = (catalog.state.first { it != CatalogState.Loading } as? CatalogState.Ready)?.wallpapers
-        val wallpaper = wallpapers?.find { it.id == id } ?: return fail(R.string.error_wallpaper)
+        val wallpaper = find(id) ?: return fail(R.string.error_wallpaper)
         val layers = images.layers(id)
-        withContext(Dispatchers.Default) {
-            source = layers.flatten()
-            val (w, h) = maskSize(layers.background)
-            mask = layers.subject?.let { maskFromAlpha(it, w, h) }
-        }
         _state.update {
             it.copy(
-                stage = StudioStage.Ready,
                 layers = layers,
                 scene = it.scene.copy(clock = wallpaper.clock.copy(
                     styleId = args[ARG_STYLE] ?: wallpaper.clockStyle, visibility = it.scene.clock.visibility,
@@ -136,6 +164,33 @@ class StudioViewModel @Inject constructor(
                 isProWallpaper = wallpaper.isPro,
             )
         }
+        finishOpening(layers)
+    }
+
+    private suspend fun loadLook(id: Long) {
+        val look = looks.looks.first().find { it.id == id } ?: return fail(R.string.error_wallpaper)
+        val layers = looks.layers(look)
+        val isPro = look.wallpaperId?.let { find(it) }?.isPro == true
+        _state.update {
+            it.copy(
+                layers = layers, scene = look.scene, isProWallpaper = isPro,
+                wallpaperId = look.wallpaperId, layersId = look.layersId, ownLayers = look.layersId != null,
+            )
+        }
+        finishOpening(layers)
+    }
+
+    private suspend fun find(wallpaperId: String) =
+        (catalog.state.first { it != CatalogState.Loading } as? CatalogState.Ready)?.wallpapers?.find { it.id == wallpaperId }
+
+    /** The wallpaper is on screen by now; this prepares what editing its cutout needs. */
+    private suspend fun finishOpening(layers: SceneLayers) {
+        withContext(Dispatchers.Default) {
+            source = layers.flatten()
+            val (w, h) = maskSize(layers.background)
+            mask = layers.subject?.let { maskFromAlpha(it, w, h) }
+        }
+        _state.update { it.copy(stage = StudioStage.Ready) }
     }
 
     private suspend fun loadPhoto(uri: String) {
@@ -151,7 +206,12 @@ class StudioViewModel @Inject constructor(
 
     private fun showFlat(photo: Bitmap, @StringRes notice: Int?) {
         mask = null
-        _state.update { it.copy(stage = StudioStage.Ready, layers = SceneLayers(photo, null), notice = notice) }
+        _state.update {
+            it.copy(
+                stage = StudioStage.Ready, layers = SceneLayers(photo, null), notice = notice,
+                layersId = null, ownLayers = true,
+            )
+        }
     }
 
     private suspend fun useMask(newMask: Mask, placeClock: Boolean) {
@@ -173,6 +233,8 @@ class StudioViewModel @Inject constructor(
                 stage = StudioStage.Ready,
                 layers = layers,
                 notice = null,
+                layersId = null,
+                ownLayers = true,
                 scene = it.scene.copy(clock = clock, depth = true),
             )
         }
@@ -226,6 +288,31 @@ class StudioViewModel @Inject constructor(
         }
     }
 
+    /** Keeps the wallpaper together with its clock, or lets go of it again. */
+    fun toggleFavourite() {
+        val current = _state.value
+        val layers = current.layers ?: return
+        if (savingLook) return
+        savingLook = true
+        viewModelScope.launch {
+            try {
+                val existing = saved.value
+                if (existing != null) {
+                    looks.remove(existing)
+                    _state.update { if (it.layersId == existing.layersId) it.copy(layersId = null) else it }
+                } else {
+                    val id = looks.add(current.wallpaperId, layers.takeIf { current.ownLayers }, current.scene)
+                    val layersId = looks.looks.first().find { it.id == id }?.layersId
+                    _state.update { if (it.layers === layers) it.copy(layersId = layersId) else it }
+                }
+            } catch (_: IOException) {
+                _events.send(ApplyResult.Failed)
+            } finally {
+                savingLook = false
+            }
+        }
+    }
+
     fun savePreset(name: String) {
         viewModelScope.launch { presetStore.save(name, _state.value.scene.clock) }
     }
@@ -243,11 +330,9 @@ class StudioViewModel @Inject constructor(
     companion object {
         const val ARG_PHOTO = "photo"
         const val ARG_WALLPAPER = "wallpaper"
-        private const val PHOTO_STYLE = "slash"
-        private const val PHOTO_CLOCK_WIDTH = 0.88f
         const val ARG_STYLE = "style"
-        private const val TYPICAL_WIDTH = 1080
-        private const val TYPICAL_HEIGHT = 2400
+        const val ARG_LOOK = "look"
+        val ARGS = listOf(ARG_PHOTO, ARG_WALLPAPER, ARG_STYLE, ARG_LOOK)
         private const val EMPTY_COVERAGE = 0.0005f
     }
 }

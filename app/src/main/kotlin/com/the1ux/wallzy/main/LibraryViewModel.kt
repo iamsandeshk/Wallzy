@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.the1ux.wallzy.domain.AppSettings
 import com.the1ux.wallzy.domain.CatalogState
 import com.the1ux.wallzy.domain.Entitlements
+import com.the1ux.wallzy.domain.FavouriteLook
 import com.the1ux.wallzy.domain.FavouritesRepository
+import com.the1ux.wallzy.domain.LooksRepository
 import com.the1ux.wallzy.domain.SettingsRepository
 import com.the1ux.wallzy.domain.Wallpaper
 import com.the1ux.wallzy.domain.WallpaperCatalog
@@ -21,6 +23,7 @@ data class LibraryState(
     val favouriteIds: List<String> = emptyList(),
     val isPro: Boolean = false,
     val settings: AppSettings = AppSettings(),
+    val looks: List<FavouriteLook> = emptyList(),
 ) {
     val wallpapers: List<Wallpaper> get() = (catalog as? CatalogState.Ready)?.wallpapers.orEmpty()
 
@@ -35,9 +38,10 @@ class LibraryViewModel @Inject constructor(
     private val catalog: WallpaperCatalog,
     private val favourites: FavouritesRepository,
     private val settings: SettingsRepository,
+    looks: LooksRepository,
     entitlements: Entitlements,
 ) : ViewModel() {
-    val state = combine(catalog.state, favourites.ids, entitlements.isPro, settings.settings, ::LibraryState)
+    val state = combine(catalog.state, favourites.ids, entitlements.isPro, settings.settings, looks.looks, ::LibraryState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LibraryState())
 
     fun retry() {

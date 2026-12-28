@@ -1,6 +1,7 @@
 package com.the1ux.wallzy.studio
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -46,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.ScenePreview
+import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.applyMessages
 import com.the1ux.wallzy.common.wallpaperIsActive
 import com.the1ux.wallzy.domain.ClockPreset
@@ -74,12 +76,14 @@ data class StudioActions(
     val onPaywall: () -> Unit = {},
     val onSavePreset: (String) -> Unit = {},
     val onDeletePreset: (Long) -> Unit = {},
+    val onFavourite: () -> Unit = {},
 )
 
 @Composable
 fun StudioRoute(onBack: () -> Unit, onPaywall: () -> Unit, viewModel: StudioViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val presets by viewModel.presets.collectAsStateWithLifecycle()
+    val isFavourite by viewModel.isFavourite.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val message by applyMessages(viewModel.events)
     val photo = viewModel.source
@@ -91,8 +95,9 @@ fun StudioRoute(onBack: () -> Unit, onPaywall: () -> Unit, viewModel: StudioView
             state, presets, isPro, wallpaperIsActive(), message,
             StudioActions(
                 onBack, viewModel::updateScene, viewModel::startMaskEditing, viewModel::save, onPaywall,
-                viewModel::savePreset, viewModel::deletePreset,
+                viewModel::savePreset, viewModel::deletePreset, viewModel::toggleFavourite,
             ),
+            isFavourite = isFavourite,
         )
     }
 }
@@ -106,6 +111,7 @@ fun StudioScreen(
     message: Int?,
     actions: StudioActions,
     initialTab: Int = 0,
+    isFavourite: Boolean = false,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     // Tapping the wallpaper hides the controls for a clean look at it.
@@ -118,6 +124,8 @@ fun StudioScreen(
 
     GlassScaffold(
         content = {
+            // Stands in until the full picture is ready, so the wallpaper never blinks.
+            if (state.layers == null) state.wallpaperId?.let { WallpaperThumb(it, Modifier.fillMaxSize()) }
             state.layers?.let { layers ->
                 ScenePreview(
                     layers, state.scene, Modifier.fillMaxSize(),
@@ -129,14 +137,14 @@ fun StudioScreen(
         controls = {
             val shown = controlsShown || state.stage != StudioStage.Ready
             AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut()) {
-                TopBar(state, isActive, locked, actions)
+                TopBar(state, isActive, locked, isFavourite, actions)
             }
             when (val stage = state.stage) {
                 is StudioStage.Loading -> Status(stringResource(stage.message))
                 is StudioStage.Failed -> Status(stringResource(stage.message))
-                StudioStage.EditingMask -> Unit
+                StudioStage.EditingMask, StudioStage.Opening -> Unit
                 StudioStage.Ready -> AnimatedVisibility(
-                    controlsShown,
+                    remember { MutableTransitionState(false) }.apply { targetState = controlsShown },
                     Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),
@@ -184,7 +192,7 @@ fun StudioScreen(
 }
 
 @Composable
-private fun TopBar(state: StudioState, isActive: Boolean, locked: Boolean, actions: StudioActions) {
+private fun TopBar(state: StudioState, isActive: Boolean, locked: Boolean, isFavourite: Boolean, actions: StudioActions) {
     Row(
         Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -202,6 +210,13 @@ private fun TopBar(state: StudioState, isActive: Boolean, locked: Boolean, actio
                 size = 50.dp, enabled = !state.saving,
             )
         }
+        GlassIconButton(
+            Lucide.Heart,
+            stringResource(if (isFavourite) R.string.look_remove else R.string.look_add),
+            actions.onFavourite,
+            size = 50.dp,
+            tint = if (isFavourite) Palette.Danger else Palette.Text,
+        )
         GlassButton(
             stringResource(
                 when {

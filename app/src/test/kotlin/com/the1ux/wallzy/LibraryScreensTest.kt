@@ -17,6 +17,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import com.the1ux.wallzy.auto.AutoChangeActions
+import com.the1ux.wallzy.auto.AutoChangeScreen
+import com.the1ux.wallzy.auto.AutoChangeState
+import com.the1ux.wallzy.auto.FolderInfo
+import com.the1ux.wallzy.domain.AutoChange
+import com.the1ux.wallzy.domain.AutoChangeStatus
+import com.the1ux.wallzy.domain.FavouriteLook
+import java.time.DayOfWeek
 import com.the1ux.wallzy.detail.DetailScreen
 import com.the1ux.wallzy.detail.DetailState
 import com.the1ux.wallzy.domain.CatalogState
@@ -169,5 +179,45 @@ class LibraryScreensTest : ScreenTest() {
     fun solidFallback() {
         show(GlassStyle(quality = GlassQuality.SOLID)) { MainScreen(library, false, MainActions()) }
         shot("14_home_solid")
+    }
+
+    @Test
+    fun favouriteLooks() {
+        val looks = listOf(
+            FavouriteLook(2, "wave", null, true, SceneSpec(ClockSpec(styleId = "duo", centerY = 0.3f))),
+            FavouriteLook(1, "pines", null, true, SceneSpec(ClockSpec(styleId = "cracked", width = 0.88f))),
+        )
+        var opened: FavouriteLook? = null
+        show { MainScreen(library.copy(looks = looks), false, MainActions(openLook = { opened = it }), FAVOURITES) }
+        shot("16_favourite_looks")
+        compose.onAllNodesWithContentDescription("with your clock", substring = true).onFirst().performClick()
+        assertEquals(looks[0], opened)
+    }
+
+    @Test
+    fun automaticChange() {
+        var state by mutableStateOf(
+            AutoChangeState(AutoChange(enabled = true), AutoChangeStatus(lastMillis = System.currentTimeMillis()), favourites = 5),
+        )
+        show {
+            AutoChangeScreen(state, false, null, AutoChangeActions(update = { state = state.copy(config = it(state.config)) }))
+        }
+        compose.onNodeWithText("Every 3 days").performClick()
+        assertEquals(3, state.config.days)
+        compose.onNodeWithText("Time").performClick()
+        shot("17_auto_change")
+        compose.onNodeWithContentDescription("Hour").performTouchInput { swipeUp(centerY, centerY - 80.dp.toPx(), 600) }
+        settle()
+        assertTrue(state.config.minuteOfDay > 8 * 60)
+
+        compose.onNodeWithText("Weekdays").performClick()
+        compose.onNodeWithContentDescription("Monday").performClick()
+        assertEquals(setOf(DayOfWeek.MONDAY), state.config.weekdays)
+        compose.onNodeWithContentDescription("Friday").performClick()
+        assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), state.config.weekdays)
+        compose.onNodeWithText("Folder").performClick()
+        state = state.copy(folder = FolderInfo("Wallpapers", 24))
+        shot("18_auto_change_folder")
+        compose.onNodeWithText("24 pictures").assertExists()
     }
 }

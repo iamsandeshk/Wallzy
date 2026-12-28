@@ -21,7 +21,7 @@ Screen tests save what they render to `app/build/screens` and `engine/build/rend
 |---|---|
 | `app` | Compose screens, ViewModels, navigation |
 | `domain` | Pure Kotlin models and repository interfaces |
-| `data` | Room (favourites, saved looks) and DataStore (settings, applied wallpaper) |
+| `data` | Room (favourites, looks, clock presets) and DataStore (settings, applied wallpaper, automatic change) |
 | `engine` | Subject segmentation, mask tools, clock faces, scene renderer, live wallpaper service |
 | `glass` | Liquid Glass components built on Backdrop, theme, icons |
 
@@ -32,6 +32,12 @@ Material is excluded from every classpath, so a Material import does not compile
 Styles are data. `engine/src/main/assets/clock/layouts.json` places the parts of a clock, and `styles.json` pairs a layout with a font, weight and fill, and optionally an `effect` that reshapes the digits (cracks, slashes, lightning, claws and so on, in `ClockEffects.kt`). A new combination needs no code.
 
 Clock colours come from the wallpaper unless the user picks their own: `WallpaperColors` finds the picture's strongest colours and adjusts them until they can be read behind the clock.
+
+## Automatic change
+
+`AutoChange` works out when the next wallpaper is due. The live wallpaper service checks it when the screen turns off, when it becomes visible, and while it is showing, then asks `WallpaperRotator` for the next favourite or folder picture. Nothing runs in the background, so nothing changes unless Wallzy is the phone's live wallpaper.
+
+## Fonts
 
 `tools/clock_fonts.py` cuts the fonts down to the characters a clock needs.
 

@@ -43,7 +43,7 @@ class AppFlowTest {
         compose.onNodeWithContentDescription("Add to favourites").performClick()
         awaitDescription("Remove from favourites")
         compose.onNodeWithText("Customise").performClick()
-        awaitText("Presets")
+        awaitDescription("Presets")
         awaitText("Set wallpaper")
         back()
         awaitText("Customise")

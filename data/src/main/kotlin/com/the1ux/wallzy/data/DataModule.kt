@@ -6,8 +6,10 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import com.the1ux.wallzy.domain.AutoChangeRepository
 import com.the1ux.wallzy.domain.Entitlements
 import com.the1ux.wallzy.domain.FavouritesRepository
+import com.the1ux.wallzy.domain.LooksRepository
 import com.the1ux.wallzy.domain.PresetRepository
 import com.the1ux.wallzy.domain.SettingsRepository
 import com.the1ux.wallzy.domain.WallpaperRepository
@@ -32,6 +34,12 @@ internal interface DataModule {
     fun presets(impl: RoomPresetRepository): PresetRepository
 
     @Binds
+    fun looks(impl: RoomLooksRepository): LooksRepository
+
+    @Binds
+    fun autoChange(impl: DataStoreAutoChangeRepository): AutoChangeRepository
+
+    @Binds
     fun settings(impl: DataStoreSettingsRepository): SettingsRepository
 
     @Binds
@@ -41,13 +49,17 @@ internal interface DataModule {
         @Provides
         @Singleton
         fun database(@ApplicationContext context: Context): WallzyDatabase =
-            Room.databaseBuilder(context, WallzyDatabase::class.java, "wallzy.db").build()
+            Room.databaseBuilder(context, WallzyDatabase::class.java, "wallzy.db")
+                .addMigrations(*WallzyDatabase.MIGRATIONS).build()
 
         @Provides
         fun favouriteDao(database: WallzyDatabase): FavouriteDao = database.favourites()
 
         @Provides
         fun presetDao(database: WallzyDatabase): PresetDao = database.presets()
+
+        @Provides
+        fun lookDao(database: WallzyDatabase): LookDao = database.looks()
 
         @Provides
         @Singleton

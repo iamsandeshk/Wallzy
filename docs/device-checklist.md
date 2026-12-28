@@ -31,3 +31,13 @@ Note the phone model and Android version with your results.
 16. Scroll through all styles and fonts. Is it smooth, and do any look wrong at your text size?
 17. Try hours or minutes in front of the subject, then set the wallpaper. Does it match the preview?
 18. Save a look, use it on another wallpaper, then delete it.
+
+**Moving between pages**
+19. Open a wallpaper from Home, from See all and from Search. It should grow out of the picture you tapped, and shrink back into it.
+20. Swipe back slowly from each screen edge, on a wallpaper and in Studio. The page should follow your finger with rounded corners. Let go half way, and also cancel.
+21. Tap between tabs and drag the selection. Icon and label should turn blue only where the glass covers them.
+
+**Favourites and automatic change**
+22. In Studio, change the clock and tap the heart. It should appear under Favourites and open exactly as you saved it. Try this with your own photo too.
+23. In Settings > Change wallpaper automatically, choose Favourites and 15 minutes. Lock the phone for a while, then unlock.
+24. Choose a folder of photos, then tap Change now a few times. Restart the phone and try again.

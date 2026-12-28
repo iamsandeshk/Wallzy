@@ -16,7 +16,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** The two image layers of a wallpaper. [subject] is null when there is nothing to put in front. */
-class SceneLayers(val background: Bitmap, val subject: Bitmap?)
+class SceneLayers(val background: Bitmap, val subject: Bitmap?) {
+    internal val kilobytes: Int get() = (background.byteCount + (subject?.byteCount ?: 0)) / 1024
+}
 
 /**
  * Draws background, clock and subject. The editor preview and the live wallpaper both use this
