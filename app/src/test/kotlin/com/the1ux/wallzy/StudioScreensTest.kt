@@ -88,6 +88,7 @@ class StudioScreensTest : ScreenTest() {
     @Test
     fun reshapedStyles() {
         studio("pines", ClockSpec(styleId = "cracked", width = 0.88f))
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Electric"))
         compose.onNodeWithText("Electric").performClick()
         settle()
         compose.onNodeWithText("Lightning").performClick()

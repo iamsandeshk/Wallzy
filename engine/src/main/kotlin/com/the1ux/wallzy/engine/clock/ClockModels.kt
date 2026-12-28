@@ -84,6 +84,9 @@ enum class ClockFill {
 
     /** Two colours, shaded like polished metal. */
     @SerialName("metal") METAL,
+
+    /** Clear glass which bends the picture behind it. See [LiquidGlass]. */
+    @SerialName("liquid") LIQUID,
 }
 
 @Serializable

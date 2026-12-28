@@ -1,4 +1,10 @@
 [
+  {"id": "liquid-glass", "name": "Liquid Glass", "group": "Liquid Glass", "layout": "liquid", "font": "robotocondensed", "weight": 700, "fill": "liquid"},
+  {"id": "liquid-tall", "name": "Liquid Tall", "group": "Liquid Glass", "layout": "liquid-tall", "font": "sofiasansextracondensed", "weight": 800, "fill": "liquid"},
+  {"id": "liquid-round", "name": "Liquid Round", "group": "Liquid Glass", "layout": "classic", "font": "nunito", "weight": 1000, "fill": "liquid"},
+  {"id": "liquid-stack", "name": "Liquid Stack", "group": "Liquid Glass", "layout": "stacked-tight", "font": "inter", "weight": 800, "fill": "liquid"},
+  {"id": "liquid-poster", "name": "Liquid Poster", "group": "Liquid Glass", "layout": "poster", "font": "anton", "weight": 400, "fill": "liquid", "pro": true},
+  {"id": "liquid-bubble", "name": "Liquid Bubble", "group": "Liquid Glass", "layout": "stacked", "font": "fredoka", "weight": 700, "fill": "liquid", "pro": true},
   {"id": "blockbuster", "name": "Blockbuster", "group": "Cinematic", "layout": "poster", "font": "anton", "weight": 400, "effect": "extrude", "fill": "metal", "color": "FFFFF1D6", "accent": "FFFFA83A"},
   {"id": "rimlight", "name": "Rim Light", "group": "Cinematic", "layout": "poster", "font": "bigshouldersdisplay", "weight": 900, "effect": "rimLight", "fill": "duo", "color": "FFFFFFFF", "accent": "FF7FC8FF"},
   {"id": "noir", "name": "Noir", "group": "Cinematic", "layout": "poster-tall", "font": "leaguegothic", "weight": 400, "effect": "noir", "color": "FFF4F1E8"},

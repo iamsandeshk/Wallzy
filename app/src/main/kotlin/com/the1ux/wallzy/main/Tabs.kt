@@ -74,7 +74,7 @@ private val FEATURED = listOf(
     "event-horizon", "sentinel", "cherry-hill", "clockwork", "half-jove", "dot-mind", "moonwatch", "peak", "afterglow", "water-gate", "city", "blue-marble",
 )
 private val HOME_STYLES = listOf(
-    "blockbuster", "eclipse", "led-wall", "orbit-ring", "split-glass", "embers", "noir", "katana-light", "hud", "constellation",
+    "liquid-glass", "liquid-stack", "liquid-bubble", "blockbuster", "eclipse", "led-wall", "orbit-ring", "split-glass", "embers", "noir", "katana-light", "hud", "constellation",
     "slash", "cracked", "lightning", "talon", "shatter", "claw", "melt", "live-wire", "explode", "tiger", "half-half", "wildfire",
     "duo", "clear-stack", "station", "skyline", "loud-words", "flip", "novel", "bubble",
     "lagoon", "halo", "terminal", "signature", "twin-towers", "neon", "masthead", "dots",

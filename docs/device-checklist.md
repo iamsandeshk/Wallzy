@@ -57,3 +57,8 @@ Use the `preview` build; `debug` builds stutter whatever the code does.
 30. Drag a switch, and the Home / Lock / Both choice under Settings. Both should follow your finger as liquid and look as before once you let go.
 31. Open a few of the new wallpapers from each category and tilt the phone. Does the subject stay cleanly in front of the clock?
 32. In Studio, look through the Cinematic styles at your own time of day.
+
+## Version 0.5.1
+
+33. In Studio, open the Liquid Glass styles and drag the clock over a detailed part of the picture. The picture should bend at the edges of the digits.
+34. Apply one and tilt the phone. The light on the edges should turn, without stutter.

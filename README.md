@@ -30,7 +30,7 @@ Material is excluded from every classpath, so a Material import does not compile
 
 ## Clock styles and fonts
 
-Styles are data. `engine/src/main/assets/clock/layouts.json` places the parts of a clock, and `styles.json` pairs a layout with a font, weight and fill, and optionally an `effect` that reshapes the digits (cracks, slashes, lightning, claws and so on, in `ClockEffects.kt`). A new combination needs no code.
+Styles are data. `engine/src/main/assets/clock/layouts.json` places the parts of a clock, and `styles.json` pairs a layout with a font, weight and fill, and optionally an `effect` that reshapes the digits (cracks, slashes, lightning, claws and so on, in `ClockEffects.kt`). A new combination needs no code. The `liquid` fill is real glass: `LiquidGlass.kt` works out the shape of the digits and a shader bends the wallpaper through them on Android 13 and later. Older versions get tinted, frosted digits.
 
 Clock colours come from the wallpaper unless the user picks their own: `WallpaperColors` finds the picture's strongest colours and adjusts them until they can be read behind the clock.
 
