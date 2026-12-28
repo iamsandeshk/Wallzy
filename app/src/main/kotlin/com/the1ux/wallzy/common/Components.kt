@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -54,6 +56,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -241,10 +244,12 @@ fun WallpaperGrid(
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
     empty: (@Composable () -> Unit)? = null,
+    grid: LazyGridState = rememberLazyGridState(),
 ) {
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp),
         modifier.fillMaxSize(),
+        grid,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -257,11 +262,18 @@ fun WallpaperGrid(
     }
 }
 
+/** The room a [CollapsingTitle] takes at the top of its page. The [subtitle] fades as soon as [scroll] moves. */
 @Composable
-fun ScreenTitle(text: String, modifier: Modifier = Modifier, subtitle: String? = null) {
+fun ScreenTitle(scroll: TitleScroll, modifier: Modifier = Modifier, subtitle: String? = null) {
     Column(modifier.padding(bottom = 6.dp)) {
-        Label(text, Modifier.semantics { heading() }, Type.Large)
-        subtitle?.let { Label(it, Modifier.padding(top = 2.dp), color = Palette.SecondaryText) }
+        Label("", Modifier.clearAndSetSemantics { }, Type.Large)
+        subtitle?.let {
+            Label(
+                it,
+                Modifier.padding(top = 2.dp).graphicsLayer { alpha = (1f - scroll.pixels / 16.dp.toPx()).coerceIn(0f, 1f) },
+                color = Palette.SecondaryText,
+            )
+        }
     }
 }
 

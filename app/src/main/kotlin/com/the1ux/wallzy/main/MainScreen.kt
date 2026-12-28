@@ -1,11 +1,7 @@
 package com.the1ux.wallzy.main
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -18,9 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -29,7 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.the1ux.wallzy.R
+import com.the1ux.wallzy.common.CollapsingTitle
 import com.the1ux.wallzy.common.Notice
+import com.the1ux.wallzy.common.forTitle
 import com.the1ux.wallzy.common.screenPadding
 import com.the1ux.wallzy.common.tabTransition
 import com.the1ux.wallzy.domain.AppSettings
@@ -64,6 +65,10 @@ data class MainActions(
 fun MainScreen(state: LibraryState, actions: MainActions, initialTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val saved = rememberSaveableStateHolder()
+    val home = rememberLazyListState()
+    val categories = rememberLazyGridState()
+    val favourites = rememberLazyGridState()
+    val scrolls = remember(home, categories, favourites) { listOf(home.forTitle(), categories.forTitle(), favourites.forTitle()) }
     GlassScaffold(
         content = {
             AnimatedContent(tab, transitionSpec = { tabTransition(targetState > initialState).let { (enter, exit) -> enter togetherWith exit } }, label = "tab") { shown ->
@@ -80,26 +85,37 @@ fun MainScreen(state: LibraryState, actions: MainActions, initialTab: Int = 0) {
                         )
                     } else {
                         when (shown) {
-                            HOME -> HomeTab(state, actions, padding)
-                            CATEGORIES -> CategoriesTab(state, actions, padding)
-                            else -> FavouritesTab(state, actions, padding) { tab = HOME }
+                            HOME -> HomeTab(state, actions, padding, home, scrolls[HOME])
+                            CATEGORIES -> CategoriesTab(state, actions, padding, categories, scrolls[CATEGORIES])
+                            else -> FavouritesTab(state, actions, padding, favourites, scrolls[FAVOURITES]) { tab = HOME }
                         }
                     }
                 }
             }
         },
         controls = {
-            AnimatedVisibility(
-                tab == HOME,
+            if (state.catalog != CatalogState.Failed) {
+                Crossfade(tab, label = "title") { shown ->
+                    CollapsingTitle(
+                        stringResource(
+                            when (shown) {
+                                HOME -> R.string.app_name
+                                CATEGORIES -> R.string.tab_categories
+                                else -> R.string.tab_favourites
+                            },
+                        ),
+                        scrolls[shown],
+                    )
+                }
+            }
+            GlassIconButton(
+                Lucide.Settings, stringResource(R.string.tab_settings), actions.openSettings,
                 Modifier
                     .align(Alignment.TopEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(top = 14.dp, end = 20.dp),
-                enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                exit = fadeOut() + scaleOut(targetScale = 0.8f),
-            ) {
-                GlassIconButton(Lucide.Settings, stringResource(R.string.tab_settings), actions.openSettings, size = 44.dp)
-            }
+                size = 44.dp,
+            )
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)

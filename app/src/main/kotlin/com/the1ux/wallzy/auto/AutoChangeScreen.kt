@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -55,8 +56,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.Card
+import com.the1ux.wallzy.common.CollapsingTitle
 import com.the1ux.wallzy.common.ScreenTitle
 import com.the1ux.wallzy.common.WallpaperSetter
+import com.the1ux.wallzy.common.forTitle
 import com.the1ux.wallzy.common.screenPadding
 import com.the1ux.wallzy.common.wallpaperIsActive
 import com.the1ux.wallzy.domain.AutoChange
@@ -237,14 +240,17 @@ fun AutoChangeRoute(onBack: () -> Unit, viewModel: AutoChangeViewModel = hiltVie
 @Composable
 fun AutoChangeScreen(state: AutoChangeState, wallpaperActive: Boolean, message: Int?, actions: AutoChangeActions) {
     val config = state.config
+    val list = rememberLazyListState()
+    val scroll = remember(list) { list.forTitle() }
     GlassScaffold(
         content = {
             LazyColumn(
                 Modifier.fillMaxSize(),
+                list,
                 contentPadding = screenPadding(top = 76.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { ScreenTitle(stringResource(R.string.auto_group)) }
+                item { ScreenTitle(scroll) }
                 item {
                     Card {
                         ToggleRow(stringResource(R.string.auto_title), config.enabled, { on -> actions.update { it.copy(enabled = on) } })
@@ -281,6 +287,7 @@ fun AutoChangeScreen(state: AutoChangeState, wallpaperActive: Boolean, message: 
             }
         },
         controls = {
+            CollapsingTitle(stringResource(R.string.auto_group), scroll, besideBack = true)
             BackButton(actions.onBack)
             GlassToast(
                 message?.let { stringResource(it) },

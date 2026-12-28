@@ -14,17 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,12 +45,15 @@ import com.the1ux.wallzy.BuildConfig
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.Card
 import com.the1ux.wallzy.common.ClockThumb
+import com.the1ux.wallzy.common.CollapsingTitle
 import com.the1ux.wallzy.common.LookThumb
 import com.the1ux.wallzy.common.Notice
 import com.the1ux.wallzy.common.ScreenTitle
+import com.the1ux.wallzy.common.TitleScroll
 import com.the1ux.wallzy.common.WallpaperCard
 import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.currentMoment
+import com.the1ux.wallzy.common.forTitle
 import com.the1ux.wallzy.common.screenPadding
 import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.domain.ClockVisibility
@@ -71,17 +78,18 @@ private val HOME_STYLES = listOf(
 )
 
 @Composable
-fun HomeTab(state: LibraryState, actions: MainActions, padding: PaddingValues) {
+fun HomeTab(state: LibraryState, actions: MainActions, padding: PaddingValues, list: LazyListState, scroll: TitleScroll) {
     val context = LocalContext.current
     val moment by currentMoment()
     val byId = state.wallpapers.associateBy { it.id }
     val inset = PaddingValues(horizontal = 20.dp)
     LazyColumn(
         Modifier.fillMaxSize(),
+        list,
         contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { ScreenTitle(stringResource(R.string.app_name), Modifier.padding(inset), stringResource(R.string.home_subtitle)) }
+        item { ScreenTitle(scroll, Modifier.padding(inset), stringResource(R.string.home_subtitle)) }
         item {
             LazyRow(contentPadding = inset, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(FEATURED.filter { it in byId }, key = { it }) { id ->
@@ -167,15 +175,16 @@ private fun Section(title: String, modifier: Modifier = Modifier, action: String
 }
 
 @Composable
-fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingValues) {
+fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingValues, grid: LazyGridState, scroll: TitleScroll) {
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp),
         Modifier.fillMaxSize(),
+        grid,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { ScreenTitle(stringResource(R.string.tab_categories)) }
+        item(span = { GridItemSpan(maxLineSpan) }) { ScreenTitle(scroll) }
         items(state.wallpapers.byCategory().toList(), key = { it.first }) { (name, wallpapers) ->
             Box(
                 Modifier
@@ -205,17 +214,25 @@ fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingVal
 }
 
 @Composable
-fun FavouritesTab(state: LibraryState, actions: MainActions, padding: PaddingValues, onBrowse: () -> Unit) {
+fun FavouritesTab(
+    state: LibraryState,
+    actions: MainActions,
+    padding: PaddingValues,
+    grid: LazyGridState,
+    scroll: TitleScroll,
+    onBrowse: () -> Unit,
+) {
     val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     val card = Modifier.fillMaxWidth().aspectRatio(0.56f)
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp),
         Modifier.fillMaxSize(),
+        grid,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = whole) { ScreenTitle(stringResource(R.string.tab_favourites)) }
+        item(span = whole) { ScreenTitle(scroll) }
         if (state.looks.isEmpty() && state.favourites.isEmpty()) {
             item(span = whole) {
                 Notice(
@@ -251,16 +268,30 @@ fun FavouritesTab(state: LibraryState, actions: MainActions, padding: PaddingVal
 }
 
 @Composable
-fun SettingsScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, onBack: () -> Unit) = GlassScaffold(
-    content = { SettingsList(state, wallpaperActive, actions, screenPadding(top = 76.dp)) },
-    controls = { BackButton(onBack) },
-)
+fun SettingsScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, onBack: () -> Unit) {
+    val list = rememberLazyListState()
+    val scroll = remember(list) { list.forTitle() }
+    GlassScaffold(
+        content = { SettingsList(state, wallpaperActive, actions, screenPadding(top = 76.dp), list, scroll) },
+        controls = {
+            CollapsingTitle(stringResource(R.string.tab_settings), scroll, besideBack = true)
+            BackButton(onBack)
+        },
+    )
+}
 
 @Composable
-private fun SettingsList(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, padding: PaddingValues) {
+private fun SettingsList(
+    state: LibraryState,
+    wallpaperActive: Boolean,
+    actions: MainActions,
+    padding: PaddingValues,
+    list: LazyListState,
+    scroll: TitleScroll,
+) {
     val settings = state.settings
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { ScreenTitle(stringResource(R.string.tab_settings)) }
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { ScreenTitle(scroll) }
         item { ProCard(state.isPro, actions.openPaywall) }
         item { GroupTitle(R.string.settings_appearance) }
         item {

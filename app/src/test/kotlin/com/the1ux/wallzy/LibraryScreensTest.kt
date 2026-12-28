@@ -23,6 +23,7 @@ import com.the1ux.wallzy.auto.AutoChangeActions
 import com.the1ux.wallzy.auto.AutoChangeScreen
 import com.the1ux.wallzy.auto.AutoChangeState
 import com.the1ux.wallzy.auto.FolderInfo
+import com.the1ux.wallzy.domain.ClockVisibility
 import com.the1ux.wallzy.domain.AutoChange
 import com.the1ux.wallzy.domain.AutoChangeStatus
 import com.the1ux.wallzy.domain.FavouriteLook
@@ -60,7 +61,7 @@ class LibraryScreensTest : ScreenTest() {
         assertEquals("peak", opened)
         compose.onNodeWithContentDescription("Categories").performClick()
         shot("03_categories")
-        compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Settings").assertExists()
         compose.onNodeWithText("Ocean").assertExists()
         compose.onNodeWithContentDescription("Favourites").performClick()
         shot("04_favourites")
@@ -72,6 +73,43 @@ class LibraryScreensTest : ScreenTest() {
         show { MainScreen(library, MainActions()) }
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Space"))
         shot("02_home_scrolled")
+        // The title stays as a pill, and tapping it goes back up.
+        compose.onNodeWithText("Wallzy").performTouchInput { click(Offset(20f, centerY)) }
+        shot("20_home_back_up")
+        compose.onNodeWithText("Choose a photo").assertExists()
+    }
+
+    @Test
+    fun switchesAndChoicesCanBeDragged() {
+        var state by mutableStateOf(library)
+        show { SettingsScreen(state, true, MainActions(update = { state = state.copy(settings = it(state.settings)) }), {}) }
+        val haptics = compose.onNodeWithText("Haptics")
+        val end = 30f
+        haptics.performTouchInput {
+            down(Offset(width - end, centerY))
+            repeat(8) { moveBy(Offset(-9f, 0f)) }
+        }
+        compose.mainClock.advanceTimeBy(300)
+        shot("16_switch_held")
+        assertTrue("changes only on release", state.settings.haptics)
+        haptics.performTouchInput { up() }
+        settle()
+        assertTrue(!state.settings.haptics)
+
+        compose.onNodeWithText("Home").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(width * 0.4f, 0f)) }
+        }
+        compose.mainClock.advanceTimeBy(300)
+        shot("17_choice_held")
+        compose.onNodeWithText("Home").performTouchInput { up() }
+        shot("18_choice_released")
+        assertEquals(ClockVisibility.HIDDEN, state.settings.clockVisibility)
+        compose.onNodeWithText("Lock").performClick()
+        settle()
+        assertEquals(ClockVisibility.LOCK, state.settings.clockVisibility)
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Licences"))
+        shot("19_settings_scrolled")
     }
 
     @Test
