@@ -814,6 +814,403 @@ internal class EffectScope(val digits: List<Digit>, val area: RectF, val w: Floa
         over += Piece(it.path, it.part, tone = 0.75f, line = w * 0.0075f)
     }
 
+    // --- Cinematic -----------------------------------------------------------------------------------
+
+    private fun Path.grown(by: Float, from: Pt) = turned(0f, from.x, from.y, by)
+
+    /** Block letters rising out of the depths, as on a poster for a very loud film. */
+    fun extrude() {
+        val from = at(0.5f, 2.1f)
+        val step = min(0.011f, w * 0.15f / (h * 1.1f) / 16)
+        for (i in 16 downTo 1) digits.forEach { under += Piece(it.path.grown(1f - i * step, from), it.part, tone = -0.42f - i * 0.022f) }
+        for (digit in digits) {
+            pieces += Piece(digit.path, digit.part)
+            over += Piece(digit.path minus digit.path.moved(0f, w * 0.007f), digit.part, tone = 0.5f)
+        }
+    }
+
+    /** Almost black, with only the edge that faces the light to be seen. */
+    fun rimLight() = digits.forEach {
+        under += Piece(it.path, it.part, tone = -0.9f, alpha = 0.62f)
+        pieces += Piece(it.path minus it.path.moved(w * 0.009f, w * 0.011f), it.part, tone = 0.2f, glow = w * 0.02f)
+        pieces += Piece(it.path minus it.path.moved(-w * 0.004f, -w * 0.004f), it.part, Ink.OTHER, alpha = 0.7f)
+    }
+
+    /** Light through a blind. */
+    fun noir() {
+        val lit = Path()
+        for (i in -2..9) {
+            val top = straight(i * 0.15f, 0.16f)
+            lit.addPath(polygon(top[0].x, top[0].y, top[1].x, top[1].y, top[1].x, top[1].y + h * 0.092f, top[0].x, top[0].y + h * 0.092f))
+        }
+        for (digit in digits) {
+            under += Piece(digit.path, digit.part, tone = -0.75f, alpha = 0.72f)
+            pieces += Piece(digit.path and lit, digit.part)
+        }
+    }
+
+    fun hologram() {
+        val lines = Path()
+        var y = area.top - pad
+        while (y < area.bottom + pad) {
+            lines.addRect(area.left - pad, y, area.right + pad, y + w * 0.0055f, Path.Direction.CW)
+            y += w * 0.0125f
+        }
+        for (digit in digits) {
+            under += Piece(digit.path.moved(w * 0.012f, 0f), digit.part, Ink.OTHER, alpha = 0.3f)
+            under += Piece(digit.path, digit.part, alpha = 0.22f)
+            pieces += Piece(digit.path and lines, digit.part, tone = 0.15f, glow = w * 0.012f)
+            over += Piece(digit.path, digit.part, tone = 0.5f, line = w * 0.004f)
+        }
+    }
+
+    /** Burning away from the top, the sparks drifting up. */
+    fun embers() {
+        val edge = torn(0.2f, 0.12f, 34, w * 0.05f, 12)
+        val below = Path().apply { addRect(wide, Path.Direction.CW) } minus above(edge, 0f)
+        val hot = above(edge, w * 0.02f) minus above(edge, 0f)
+        for (digit in digits) {
+            pieces += Piece(digit.path and below, digit.part)
+            over += Piece(digit.path and hot, digit.part, Ink.OTHER, tone = 0.25f, glow = w * 0.02f)
+        }
+        val random = Random(61)
+        val sparks = Path()
+        repeat(90) {
+            val t = random.nextFloat()
+            val p = at(random.nextFloat() + t * 0.08f, 0.24f - t * t * 0.24f).let { Pt(it.x, it.y - t * t * w * 0.14f) }
+            sparks.addCircle(p.x, p.y, w * (0.0075f - 0.006f * t) * random.between(0.5f, 1.2f), Path.Direction.CW)
+        }
+        over += Piece(sparks, ClockPart.TIME, Ink.ACCENT, tone = 0.25f, glow = w * 0.012f)
+    }
+
+    /** Polished steel under an open sky: a bright bevel and a dark horizon. */
+    fun chrome() {
+        val sky = above(wavy(0.52f, w * 0.008f, 1.5f), 0f)
+        for (digit in digits) {
+            pieces += Piece(digit.path, digit.part, tone = 0.45f)
+            val face = digit.path.inset(w * 0.009f)
+            pieces += Piece(face and sky, digit.part)
+            pieces += Piece(face minus sky, digit.part, tone = -0.55f)
+            val low = above(straight(0.8f, 0f), 0f)
+            pieces += Piece(face minus low, digit.part, tone = -0.1f)
+        }
+    }
+
+    /** Four slabs with the digits cut out of them. */
+    fun monolith() {
+        val gap = w * 0.008f
+        for (digit in digits) {
+            val box = digit.path.box
+            val slab = Path().apply { addRect(box.left - gap * 1.6f, area.top - w * 0.035f, box.right + gap * 1.6f, area.bottom + w * 0.035f, Path.Direction.CW) }
+            under += Piece(slab.moved(w * 0.006f, w * 0.01f), digit.part, tone = -0.95f, alpha = 0.34f)
+            pieces += Piece(slab minus digit.path, digit.part)
+        }
+    }
+
+    fun skyfall() = digits.forEachIndexed { i, digit ->
+        val drop = listOf(-0.02f, 0.05f, -0.035f, 0.03f)[i % 4] * w
+        for (k in 9 downTo 1) under += Piece(digit.path.moved(0f, drop - k * w * 0.014f), digit.part, alpha = 0.16f * (1f - k / 10f))
+        pieces += Piece(digit.path.moved(0f, drop), digit.part)
+    }
+
+    /** A disc passes over the time, which turns to the other colour inside it. */
+    fun eclipse() {
+        val c = at(0.5f, 0.5f)
+        val r = min(h * 0.44f, w * 0.27f)
+        val disc = circle(c.x, c.y, r)
+        for (digit in digits) {
+            pieces += Piece(digit.path minus circle(c.x, c.y, r + w * 0.008f), digit.part)
+            pieces += Piece(digit.path and disc, digit.part, Ink.OTHER)
+        }
+        over += Piece(circle(c.x, c.y, r + w * 0.004f), ClockPart.TIME, Ink.ACCENT, tone = 0.45f, line = w * 0.006f, glow = w * 0.03f)
+    }
+
+    fun warp() {
+        val from = at(0.5f, 0.5f)
+        for (i in 12 downTo 1) digits.forEach { under += Piece(it.path.grown(1f + i * 0.024f, from), it.part, if (i > 5) Ink.OTHER else Ink.BODY, alpha = 0.13f * (1f - i / 14f)) }
+        whole()
+    }
+
+    /** Two tubes of light following each digit, with breaks where they are held. */
+    fun arcLight() {
+        for (digit in digits) {
+            under += Piece(digit.path, digit.part, tone = -0.8f, alpha = 0.3f)
+            for (pass in 0..1) {
+                val tube = Path()
+                val measure = PathMeasure(digit.path.inset(w * (0.004f + pass * 0.017f)), true)
+                do {
+                    val n = measure.length
+                    if (n < w * 0.02f) continue
+                    val gap = w * 0.022f
+                    measure.getSegment(n * 0.12f * pass + gap, n * 0.5f + n * 0.12f * pass, tube, true)
+                    measure.getSegment(n * 0.5f + n * 0.12f * pass + gap, n, tube, true)
+                } while (measure.nextContour())
+                val ink = if (pass == 0) Ink.BODY else Ink.OTHER
+                over += Piece(tube, digit.part, ink, line = w * 0.008f, glow = w * 0.026f)
+                over += Piece(tube, digit.part, ink, tone = 0.8f, line = w * 0.0035f)
+            }
+        }
+    }
+
+    fun longShadow() {
+        for (i in 26 downTo 1) digits.forEach { under += Piece(it.path.moved(i * w * 0.0055f, i * w * 0.0055f), it.part, tone = -0.92f, alpha = 0.07f) }
+        whole()
+    }
+
+    /** Streaks leaving the digits towards the upper right. */
+    fun meteor() {
+        val random = Random(37)
+        for (digit in digits) {
+            val raster = rasterOf(digit)
+            val box = digit.path.box
+            val tails = Path()
+            var x = box.left + w * 0.012f
+            while (x < box.right) {
+                raster.top(x)?.let { y ->
+                    val reach = w * random.nextFloat().let { it * it } * 0.13f + w * 0.02f
+                    val b = w * random.between(0.006f, 0.013f)
+                    tails.op(polygon(x - b, y + w * 0.02f, x + reach * 0.75f, y - reach, x + b * 1.6f, y + w * 0.03f), Path.Op.UNION)
+                }
+                x += w * random.between(0.011f, 0.022f)
+            }
+            under += Piece(tails, digit.part, Ink.OTHER, alpha = 0.85f, glow = w * 0.012f)
+            pieces += Piece(digit.path, digit.part)
+        }
+    }
+
+    /** A tilted ring which passes behind the digits at the top and in front of them below. */
+    fun orbit() {
+        val c = at(0.5f, 0.5f)
+        val rx = area.width() * 0.56f
+        val ry = min(h * 0.24f, w * 0.12f)
+        fun half(from: Int, r: Float) = (from..from + 40).map {
+            val d = degrees(it * 4.5f)
+            val x = d.x * rx * r
+            val y = d.y * ry * r
+            Pt(c.x + x * 0.978f + y * 0.208f, c.y - x * 0.208f + y * 0.978f)
+        }
+        fun band(from: Int, by: Float) = ribbon(half(from, 1f)) { w * 0.013f + by } plus ribbon(half(from, 0.9f)) { w * 0.004f + by }
+        under += Piece(band(40, 0f), ClockPart.TIME, Ink.ACCENT, tone = -0.25f)
+        val front = band(0, 0f)
+        cut(band(0, w * 0.014f))
+        over += Piece(front, ClockPart.TIME, Ink.ACCENT, tone = 0.15f)
+        val moon = half(0, 1f)[9]
+        over += Piece(circle(moon.x, moon.y, w * 0.024f), ClockPart.TIME, Ink.ACCENT, tone = 0.6f, glow = w * 0.02f)
+    }
+
+    fun doubleExposure() = digits.forEach {
+        val a = it.path.moved(-w * 0.013f, -w * 0.009f)
+        val b = it.path.moved(w * 0.013f, w * 0.009f)
+        under += Piece(a minus b, it.part, Ink.OTHER, alpha = 0.72f)
+        under += Piece(b minus a, it.part, Ink.OTHER, tone = -0.45f, alpha = 0.72f)
+        pieces += Piece(a and b, it.part)
+    }
+
+    /** Light from above streaming past the digits. */
+    fun godRays() {
+        val from = at(0.5f, -0.75f)
+        val step = w * 0.15f / (h * 1.75f) / 16
+        for (i in 16 downTo 1) digits.forEach { under += Piece(it.path.grown(1f + i * step, from), it.part, Ink.OTHER, alpha = 0.1f * (1.1f - i / 16f)) }
+        for (digit in digits) {
+            pieces += Piece(digit.path, digit.part)
+            over += Piece(digit.path minus digit.path.moved(0f, w * 0.008f), digit.part, tone = 0.6f, glow = w * 0.012f)
+        }
+    }
+
+    fun constellation() {
+        val random = Random(83)
+        for (digit in digits) {
+            val stars = Path()
+            val lines = Path()
+            val measure = PathMeasure(digit.path, true)
+            val pos = FloatArray(2)
+            do {
+                val count = max(6, (measure.length / (w * 0.062f)).toInt())
+                val points = (0 until count).map {
+                    measure.getPosTan(measure.length * (it + random.between(-0.2f, 0.2f) + 1f) / (count + 1), pos, null)
+                    Pt(pos[0], pos[1])
+                }
+                lines.addPath(polygon(points))
+                points.forEach { stars.addCircle(it.x, it.y, w * random.nextFloat().let { r -> 0.0035f + 0.0075f * r * r * r }, Path.Direction.CW) }
+            } while (measure.nextContour())
+            under += Piece(digit.path, digit.part, alpha = 0.16f)
+            pieces += Piece(lines, digit.part, alpha = 0.75f, line = w * 0.003f)
+            over += Piece(stars, digit.part, tone = 0.5f, glow = w * 0.02f)
+        }
+    }
+
+    private fun streak(y: Float, thick: Float, from: Float = -0.12f, to: Float = 1.12f) =
+        ribbon((0..12).map { at(from + (to - from) * it / 12f, y) }) { t -> w * thick * sin(t * PI.toFloat()) + 0.1f }
+
+    /** The long blue flare of a wide cinema lens. */
+    fun flare() {
+        whole()
+        over += Piece(streak(0.43f, 0.011f), ClockPart.TIME, Ink.ACCENT, tone = 0.2f, glow = w * 0.035f)
+        over += Piece(streak(0.43f, 0.0045f, 0.05f, 0.95f), ClockPart.TIME, Ink.ACCENT, tone = 0.9f)
+        val c = at(0.63f, 0.43f)
+        over += Piece(circle(c.x, c.y, w * 0.015f), ClockPart.TIME, Ink.ACCENT, tone = 0.9f, glow = w * 0.05f)
+        for ((x, r) in listOf(0.38f to 0.03f, 0.24f to 0.018f, 0.84f to 0.042f)) at(x, 0.43f).let { over += Piece(circle(it.x, it.y, w * r), ClockPart.TIME, Ink.ACCENT, alpha = 0.22f) }
+    }
+
+    fun hud() {
+        for (digit in digits) {
+            under += Piece(digit.path, digit.part, alpha = 0.2f)
+            pieces += Piece(digit.path.inset(w * 0.003f), digit.part, line = w * 0.006f)
+        }
+        val lines = Path()
+        val m = w * 0.03f
+        val r = RectF(area).apply { inset(-m, -m) }
+        val arm = w * 0.06f
+        for ((x, sx) in listOf(r.left to 1f, r.right to -1f)) for ((y, sy) in listOf(r.top to 1f, r.bottom to -1f)) {
+            lines.moveTo(x + sx * arm, y)
+            lines.lineTo(x, y)
+            lines.lineTo(x, y + sy * arm)
+        }
+        for (i in 0..40) {
+            val x = r.left + arm * 1.4f + (r.width() - arm * 2.8f) * i / 40
+            lines.moveTo(x, r.bottom)
+            lines.lineTo(x, r.bottom - w * if (i % 10 == 0) 0.022f else 0.009f)
+        }
+        over += Piece(lines, ClockPart.TIME, Ink.ACCENT, line = w * 0.0045f, glow = w * 0.008f)
+        val c = at(0.5f, 0.5f)
+        val sight = circle(c.x, c.y, w * 0.05f)
+        sight.moveTo(c.x - w * 0.075f, c.y); sight.lineTo(c.x - w * 0.03f, c.y)
+        sight.moveTo(c.x + w * 0.03f, c.y); sight.lineTo(c.x + w * 0.075f, c.y)
+        over += Piece(sight, ClockPart.TIME, Ink.ACCENT, line = w * 0.004f)
+    }
+
+    /** The time stands on water. */
+    fun mirror() {
+        val shore = area.top + h * 0.64f
+        for (digit in digits) {
+            val up = Path(digit.path).apply { transform(Matrix().apply { setScale(1f, 0.63f, 0f, area.top) }) }
+            pieces += Piece(up, digit.part)
+            val down = Path(digit.path).apply { transform(Matrix().apply { setScale(1f, -0.52f, 0f, area.top); postTranslate(0f, shore - area.top + h * 0.535f) }) }
+            for (i in 0 until 14) {
+                val y = shore + h * 0.012f + h * 0.036f * i
+                val band = Path().apply { addRect(area.left - pad, y, area.right + pad, y + h * (0.034f - 0.0016f * i), Path.Direction.CW) }
+                under += Piece((down and band).moved(sin(i * 1.9f) * w * 0.0011f * (i + 1), 0f), digit.part, Ink.OTHER, alpha = 0.62f * (1f - i / 15f))
+            }
+        }
+    }
+
+    /** One stroke of a blade, still glowing. */
+    fun blade() {
+        val line = straight(0.52f, 0.62f)
+        slice(listOf(line), w * 0.016f, { if (it == 0) Pt(-w * 0.014f, w * 0.009f) else Pt(w * 0.014f, -w * 0.009f) })
+        val a = Pt(area.left - w * 0.06f, 0f)
+        val b = Pt(area.right + w * 0.06f, 0f)
+        fun on(t: Float) = (a.x + (b.x - a.x) * t).let { x -> Pt(x, line[0].y + (line[1].y - line[0].y) * (x - line[0].x) / (line[1].x - line[0].x)) }
+        val cut = ribbon((0..14).map { on(it / 14f) }) { t -> w * 0.009f * sin(t * PI.toFloat()) + 0.2f }
+        over += Piece(cut, ClockPart.TIME, Ink.ACCENT, tone = 0.55f, glow = w * 0.028f)
+    }
+
+    /** Frozen from the ground up. */
+    fun frost() {
+        val line = torn(0.5f, 0.1f, 18, w * 0.06f, 27)
+        val random = Random(90)
+        val top = above(line, 0f)
+        digits.forEach { pieces += Piece(it.path and top, it.part) }
+        cells(sites(15, 11, 52), { _, cell, digit, _ ->
+            val piece = (digit.path minus top) and cell
+            if (!piece.isEmpty) pieces += Piece(piece, digit.part, Ink.OTHER, tone = random.between(0f, 0.55f), alpha = random.between(0.45f, 0.95f))
+        }, w * 0.0014f)
+    }
+
+    /** Going down behind the edge of the world. */
+    fun horizon() {
+        val y = 0.7f
+        val sky = above(straight(y, 0f), 0f)
+        val shine = Path()
+        for (i in 0 until 7) shine.addRect(area.left - pad, area.top + h * (y + 0.025f + i * 0.042f), area.right + pad, area.top + h * (y + 0.05f + i * 0.0395f), Path.Direction.CW)
+        for (digit in digits) {
+            pieces += Piece(digit.path and sky, digit.part)
+            under += Piece(digit.path and shine, digit.part, Ink.OTHER, alpha = 0.75f)
+        }
+        over += Piece(streak(y, 0.0065f), ClockPart.TIME, Ink.ACCENT, tone = 0.7f, glow = w * 0.03f)
+    }
+
+    /** The countdown at the start of an old reel. */
+    fun leader() {
+        val c = at(0.5f, 0.5f)
+        val big = max(area.width(), h)
+        val sweep = Path().apply {
+            moveTo(c.x, c.y)
+            arcTo(RectF(c.x - big, c.y - big, c.x + big, c.y + big), -90f, 128f)
+            close()
+        }
+        for (digit in digits) {
+            pieces += Piece(digit.path minus sweep, digit.part)
+            pieces += Piece(digit.path and sweep, digit.part, Ink.OTHER)
+        }
+        val r = min(h * 0.46f, w * 0.3f)
+        val lines = circle(c.x, c.y, r)
+        lines.addCircle(c.x, c.y, r * 0.86f, Path.Direction.CW)
+        lines.moveTo(area.left - w * 0.03f, c.y); lines.lineTo(area.right + w * 0.03f, c.y)
+        lines.moveTo(c.x, area.top - w * 0.04f); lines.lineTo(c.x, area.bottom + w * 0.04f)
+        without(lines.penned(w * 0.012f))
+        over += Piece(lines, ClockPart.TIME, Ink.ACCENT, line = w * 0.004f)
+    }
+
+    /** Takes [hole] out of everything made so far. */
+    private fun without(hole: Path) {
+        val made = pieces.toList()
+        pieces.clear()
+        made.mapTo(pieces) { Piece(it.path minus hole, it.part, it.ink, it.tone, it.alpha, it.line, it.glow) }
+    }
+
+    /** A board of lamps, a few of which are lit. [size] gives each lamp's radius, as a share of [step]. */
+    private fun lamps(step: Float, size: (x: Float, y: Float) -> Float, unlit: Float, square: Boolean = false) {
+        val off = Path()
+        val lit = digits.map { Path() }
+        val rasters = digits.map { rasterOf(it) }
+        val boxes = digits.map { it.path.box }
+        fun Path.lamp(x: Float, y: Float, r: Float) =
+            if (square) addRect(x - r, y - r, x + r, y + r, Path.Direction.CW) else addCircle(x, y, r, Path.Direction.CW)
+        val columns = (area.width() / step).toInt()
+        val rows = (h / step).toInt()
+        val left = area.centerX() - (columns - 1) * step / 2
+        val top = area.centerY() - (rows - 1) * step / 2
+        for (row in 0 until rows) for (column in 0 until columns) {
+            val x = left + column * step
+            val y = top + row * step
+            val on = digits.indices.firstOrNull { boxes[it].contains(x, y) && rasters[it].inside(x, y) }
+            if (on == null) off.lamp(x, y, step * unlit) else lit[on].lamp(x, y, step * size(column / (columns - 1f), row / (rows - 1f)))
+        }
+        under += Piece(off, ClockPart.TIME, Ink.PRIMARY, alpha = 0.22f)
+        digits.forEachIndexed { i, digit -> pieces += Piece(lit[i], digit.part) }
+    }
+
+    fun ledWall() = lamps(w * 0.0235f, { _, _ -> 0.42f }, 0.2f)
+
+    fun bigDots() {
+        lamps(w * 0.034f, { x, y -> 0.24f + 0.25f * ((x + 1f - y) / 2f) }, 0.07f)
+        val c = at(0.5f, 0.5f)
+        over += Piece(circle(c.x, c.y - h * 0.13f, w * 0.0135f) plus circle(c.x, c.y + h * 0.13f, w * 0.0135f), ClockPart.TIME, Ink.ACCENT)
+    }
+
+    /** The right half seen through ribbed glass. */
+    fun splitGlass() {
+        val from = area.left + area.width() * 0.52f
+        val rib = w * 0.052f
+        val clear = Path().apply { addRect(area.left - pad, area.top - pad, from, area.bottom + pad, Path.Direction.CW) }
+        for (digit in digits) (digit.path and clear).let { if (!it.isEmpty) pieces += Piece(it, digit.part) }
+        val shine = Path()
+        var x = from
+        while (x < area.right + w * 0.03f) {
+            val band = Path().apply { addRect(x + w * 0.0015f, area.top - pad, x + rib - w * 0.0015f, area.bottom + pad, Path.Direction.CW) }
+            // Each rib is a lens: it squeezes a wide strip of what is behind it into its own width.
+            val lens = Matrix().apply { setScale(0.62f, 1f, x + rib / 2, 0f) }
+            for (digit in digits) {
+                val seen = Path(digit.path).apply { transform(lens) } and band
+                if (!seen.isEmpty) pieces += Piece(seen, digit.part, Ink.OTHER, alpha = 0.88f)
+            }
+            shine.addRect(x, area.top - w * 0.03f, x + w * 0.0025f, area.bottom + w * 0.03f, Path.Direction.CW)
+            x += rib
+        }
+        over += Piece(shine, ClockPart.TIME, Ink.PRIMARY, alpha = 0.45f)
+    }
+
     companion object {
         val ALL: Map<String, EffectScope.() -> Unit> = mapOf(
             "slash" to { slash() }, "katana" to { katana() }, "ronin" to { ronin() }, "halved" to { halved() },
@@ -831,6 +1228,13 @@ internal class EffectScope(val digits: List<Digit>, val area: RectF, val w: Floa
             "scar" to { scar() }, "block" to { block() }, "echo" to { echo() }, "ghost" to { ghost() },
             "halfGhost" to { halfGhost() }, "velocity" to { velocity() }, "tumble" to { tumble() }, "ascend" to { ascend() },
             "ledge" to { ledge() }, "neon" to { neon() },
+            "extrude" to { extrude() }, "rimLight" to { rimLight() }, "noir" to { noir() }, "hologram" to { hologram() },
+            "embers" to { embers() }, "chrome" to { chrome() }, "monolith" to { monolith() }, "skyfall" to { skyfall() },
+            "eclipse" to { eclipse() }, "warp" to { warp() }, "arcLight" to { arcLight() }, "longShadow" to { longShadow() },
+            "meteor" to { meteor() }, "orbit" to { orbit() }, "doubleExposure" to { doubleExposure() }, "godRays" to { godRays() },
+            "constellation" to { constellation() }, "flare" to { flare() }, "hud" to { hud() }, "mirror" to { mirror() },
+            "blade" to { blade() }, "frost" to { frost() }, "horizon" to { horizon() }, "leader" to { leader() },
+            "ledWall" to { ledWall() }, "bigDots" to { bigDots() }, "splitGlass" to { splitGlass() },
         )
     }
 }
