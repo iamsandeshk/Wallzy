@@ -1,0 +1,114 @@
+package com.the1ux.wallzy.main
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.the1ux.wallzy.R
+import com.the1ux.wallzy.common.Notice
+import com.the1ux.wallzy.common.screenPadding
+import com.the1ux.wallzy.domain.AppSettings
+import com.the1ux.wallzy.domain.CatalogState
+import com.the1ux.wallzy.domain.Wallpaper
+import com.the1ux.wallzy.glass.GlassIconButton
+import com.the1ux.wallzy.glass.GlassScaffold
+import com.the1ux.wallzy.glass.GlassTab
+import com.the1ux.wallzy.glass.GlassTabBar
+import com.the1ux.wallzy.glass.Lucide
+
+/** Everything the main tabs can ask the app to do. */
+data class MainActions(
+    val openWallpaper: (Wallpaper) -> Unit = {},
+    val openCategory: (String) -> Unit = {},
+    val openStyle: (styleId: String) -> Unit = {},
+    val openSearch: () -> Unit = {},
+    val openPaywall: () -> Unit = {},
+    val openLicences: () -> Unit = {},
+    val choosePhoto: () -> Unit = {},
+    val chooseScreens: () -> Unit = {},
+    val retry: () -> Unit = {},
+    val update: ((AppSettings) -> AppSettings) -> Unit = {},
+)
+
+@Composable
+fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, initialTab: Int = 0) {
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+    val saved = rememberSaveableStateHolder()
+    GlassScaffold(
+        content = {
+            AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { shown ->
+                saved.SaveableStateProvider(shown) {
+                    val padding = screenPadding(bottom = 104.dp)
+                    if (shown != SETTINGS && state.catalog == CatalogState.Failed) {
+                        Notice(
+                            Lucide.CircleAlert,
+                            stringResource(R.string.error_catalog_title),
+                            stringResource(R.string.error_catalog),
+                            Modifier.fillMaxSize().padding(padding),
+                            stringResource(R.string.try_again),
+                            actions.retry,
+                        )
+                    } else {
+                        when (shown) {
+                            HOME -> HomeTab(state, actions, padding)
+                            CATEGORIES -> CategoriesTab(state, actions, padding)
+                            FAVOURITES -> FavouritesTab(state, actions, padding) { tab = HOME }
+                            else -> SettingsTab(state, wallpaperActive, actions, padding)
+                        }
+                    }
+                }
+            }
+        },
+        controls = {
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassTabBar(
+                    listOf(
+                        GlassTab(Lucide.House, stringResource(R.string.tab_home)),
+                        GlassTab(Lucide.LayoutGrid, stringResource(R.string.tab_categories)),
+                        GlassTab(Lucide.Heart, stringResource(R.string.tab_favourites)),
+                        GlassTab(Lucide.Settings, stringResource(R.string.tab_settings)),
+                    ),
+                    tab,
+                    { tab = it },
+                    Modifier.weight(1f),
+                )
+                GlassIconButton(Lucide.Search, stringResource(R.string.search), actions.openSearch, size = 64.dp)
+            }
+        },
+    )
+}
+
+const val HOME = 0
+const val CATEGORIES = 1
+const val FAVOURITES = 2
+const val SETTINGS = 3
