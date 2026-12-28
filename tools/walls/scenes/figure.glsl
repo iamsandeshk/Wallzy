@@ -13,7 +13,7 @@ void pose() {
   if (A.x > 3.5) { el[0] = vec3(.42, .4, .12); ha[0] = vec3(.58, .62, .2); el[1] = vec3(-.4, .3, .1); ha[1] = vec3(-.52, .1, .26); kn[0] = vec3(.17, -.38, .2); fo[0] = vec3(.2, -.72, -.04); kn[1] = vec3(-.15, -.4, .08); fo[1] = vec3(-.24, -.76, -.14); }
 }
 vec2 map(vec3 p) {
-  pose(); vec2 r; float fat = A.y;
+  vec2 r; float fat = A.y;
   vec3 g = p;
   p.y -= B.z; p /= B.y; float ang = A.w; p.xz = rot(ang) * p.xz; if (A.x > 3.5) p.xy = rot(.35) * p.xy;
   vec3 q = vec3(abs(p.x), p.yz);
@@ -94,4 +94,4 @@ vec3 bg(vec2 u) {
   }
   return c * (1. - .35 * dot(u * vec2(.9, .55), u * vec2(.9, .55)));
 }
-vec4 fg(vec2 u) { vec4 c = render(u); c.rgb = film(c.rgb); if (c.a > 0. && hitId > 6.5) { float k = smoothstep(5.2, 8., hitT); c.rgb = mix(c.rgb, bg(u), k); c.a *= 1. - smoothstep(6.5, 9., hitT); } if (B.x > .5) c.rgb *= smoothstep(-1.3, -.5, u.y); return c; }
+vec4 fg(vec2 u) { pose(); vec4 c = render(u); c.rgb = film(c.rgb); if (c.a > 0. && hitId > 6.5) { float k = smoothstep(5.2, 8., hitT); c.rgb = mix(c.rgb, bg(u), k); c.a *= 1. - smoothstep(6.5, 9., hitT); } if (B.x > .5) c.rgb *= smoothstep(-1.3, -.5, u.y); return c; }

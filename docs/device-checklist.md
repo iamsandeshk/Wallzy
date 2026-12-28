@@ -49,3 +49,11 @@ Use the `preview` build; `debug` builds stutter whatever the code does.
 25. Settings is the round button at the top right of Home, and only there. The bar has three tabs with equal pills.
 26. Open and close several wallpapers, Studio, Settings and Search. Does anything skip a beat, above all the first time?
 27. In Studio, drag Size and Font weight. The clock should follow without the slider stuttering.
+
+## Version 0.5.0
+
+28. Scroll Home, Categories and Favourites. The title should shrink into a glass pill beside the settings button, and tapping it should go back to the top.
+29. Drag a slider quickly and let go. The thumb should stretch like a drop, trail a little and settle.
+30. Drag a switch, and the Home / Lock / Both choice under Settings. Both should follow your finger as liquid and look as before once you let go.
+31. Open a few of the new wallpapers from each category and tilt the phone. Does the subject stay cleanly in front of the clock?
+32. In Studio, look through the Cinematic styles at your own time of day.

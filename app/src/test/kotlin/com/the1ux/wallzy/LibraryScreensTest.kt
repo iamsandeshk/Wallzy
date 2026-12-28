@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
@@ -57,12 +58,12 @@ class LibraryScreensTest : ScreenTest() {
         show { MainScreen(library, MainActions(openWallpaper = { opened = it.id })) }
         shot("01_home")
         compose.onNodeWithContentDescription("Settings").assertExists()
-        compose.onAllNodesWithContentDescription("First Light").onFirst().performClick()
-        assertEquals("peak", opened)
+        compose.onAllNodesWithContentDescription("Event Horizon").onFirst().performClick()
+        assertEquals("event-horizon", opened)
         compose.onNodeWithContentDescription("Categories").performClick()
         shot("03_categories")
         compose.onNodeWithContentDescription("Settings").assertExists()
-        compose.onNodeWithText("Ocean").assertExists()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Ocean"))
         compose.onNodeWithContentDescription("Favourites").performClick()
         shot("04_favourites")
         compose.onNodeWithContentDescription("Homeward").assertExists()
@@ -165,7 +166,7 @@ class LibraryScreensTest : ScreenTest() {
         shot("08_search")
         compose.onNodeWithContentDescription("Mountains, city, purple…").performTextReplacement("purple")
         shot("09_search_results")
-        compose.onNodeWithContentDescription("Ultraviolet").assertExists()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasContentDescription("Ultraviolet"))
         compose.onNodeWithContentDescription("Mountains, city, purple…").performTextReplacement("zebra")
         settle()
         compose.onNodeWithText("Nothing for “zebra”").assertExists()

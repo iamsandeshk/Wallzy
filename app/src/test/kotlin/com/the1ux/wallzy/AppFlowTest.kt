@@ -37,8 +37,8 @@ class AppFlowTest {
 
     @Test
     fun aFreshInstallCanBrowseFavouriteAndCustomise() {
-        awaitDescription("First Light")
-        compose.onAllNodesWithContentDescription("First Light").onFirst().performClick()
+        awaitDescription("Event Horizon")
+        compose.onAllNodesWithContentDescription("Event Horizon").onFirst().performClick()
         awaitText("Customise")
         compose.onNodeWithContentDescription("Add to favourites").performClick()
         awaitDescription("Remove from favourites")
@@ -51,7 +51,7 @@ class AppFlowTest {
         awaitDescription("Favourites")
         compose.onNodeWithContentDescription("Favourites").performClick()
         compose.onNodeWithContentDescription("Favourites").assertIsSelected()
-        awaitDescription("First Light")
+        awaitDescription("Event Horizon")
     }
 
     @Test
@@ -87,7 +87,7 @@ class AppFlowTest {
 
     @Test
     fun aStyleFromHomeOpensInStudio() {
-        awaitDescription("First Light")
+        awaitDescription("Event Horizon")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Clock styles"))
         compose.onNodeWithContentDescription("Slash").performClick()
         awaitText("Set wallpaper")

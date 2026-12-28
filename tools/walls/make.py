@@ -5,7 +5,8 @@ Each wallpaper is two layers: a complete background and a transparent subject.
 
     pip install numpy scipy pillow
     npm install playwright                    # with its Chromium
-    python3 tools/walls/make.py [id ...]      # all 100 take a while
+    python3 tools/walls/make.py [id ...]      # all 100 take about an hour
+    python3 tools/walls/make.py --catalog     # only the list of names
 """
 import json
 import subprocess
@@ -234,8 +235,10 @@ def write_catalog():
     mine = {w["id"] for w in WALLS}
     kept = [w for w in json.loads(path.read_text()) if w["id"] not in mine]
     new = [dict(id=w["id"], name=w["name"], category=w["category"], tags=w["tags"], isPro=w.get("pro", False),
-                clockY=w.get("clockY", 0.25), clockStyle=w["clockStyle"]) for w in WALLS]
-    path.write_text("[\n" + ",\n".join("  " + json.dumps(w, ensure_ascii=False) for w in kept + new) + "\n]\n")
+                clockY=w.get("clockY", 0.25), clockStyle=w["clockStyle"]) for w in WALLS
+           if (DEMO / w["id"] / "subject.webp").exists()]
+    # The newest categories come first on Home.
+    path.write_text("[\n" + ",\n".join("  " + json.dumps(w, ensure_ascii=False) for w in new + kept) + "\n]\n")
 
 
 def main(ids):
@@ -259,8 +262,9 @@ def main(ids):
             job.result()
         if render.wait():
             sys.exit("rendering failed")
-    write_catalog()
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    if sys.argv[1:] != ["--catalog"]:
+        main(sys.argv[1:])
+    write_catalog()
