@@ -2,7 +2,7 @@
 
 An Android live wallpaper app that puts the clock behind the subject of your photo.
 
-**Status:** every screen works with built-in wallpapers. Still to come: Firebase (catalogue, sign-in, key delivery), Play Billing, and encrypted wallpapers hosted on GitHub. Until then buying Pro is disabled; debug builds have a switch in Settings that unlocks Pro for testing.
+**Status:** every screen works with built-in wallpapers. Still to come: Firebase (catalogue, sign-in, key delivery), Play Billing, and encrypted wallpapers hosted on GitHub. Pro will be sold monthly, yearly or once for life (`ProPlan` holds the Play product ids). Until then buying Pro is disabled; debug builds have a switch in Settings that unlocks Pro for testing.
 
 ## Build
 
@@ -29,7 +29,11 @@ Material is excluded from every classpath, so a Material import does not compile
 
 ## Clock styles and fonts
 
-Styles are data. `engine/src/main/assets/clock/layouts.json` places the parts of a clock, and `styles.json` pairs a layout with a font, weight and fill. Adding a style needs no code. `tools/clock_fonts.py` cuts the fonts down to the characters a clock needs.
+Styles are data. `engine/src/main/assets/clock/layouts.json` places the parts of a clock, and `styles.json` pairs a layout with a font, weight and fill, and optionally an `effect` that reshapes the digits (cracks, slashes, lightning, claws and so on, in `ClockEffects.kt`). A new combination needs no code.
+
+Clock colours come from the wallpaper unless the user picks their own: `WallpaperColors` finds the picture's strongest colours and adjusts them until they can be read behind the clock.
+
+`tools/clock_fonts.py` cuts the fonts down to the characters a clock needs.
 
 ## Notes
 

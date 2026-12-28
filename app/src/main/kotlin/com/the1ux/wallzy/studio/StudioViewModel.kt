@@ -61,8 +61,6 @@ data class StudioState(
     val saving: Boolean = false,
     /** A Pro wallpaper that has not been unlocked. */
     val isProWallpaper: Boolean = false,
-    /** What a freshly picked style is tinted with, when the picture is too pale for white. */
-    val clockColor: Int? = null,
 )
 
 
@@ -103,7 +101,8 @@ class StudioViewModel @Inject constructor(
                 val defaults = settings.settings.first()
                 updateScene {
                     val clock = it.clock.copy(
-                        styleId = args[ARG_STYLE] ?: it.clock.styleId,
+                        styleId = args[ARG_STYLE] ?: PHOTO_STYLE,
+                        width = PHOTO_CLOCK_WIDTH,
                         visibility = defaults.clockVisibility,
                     )
                     it.copy(clock = clock, tilt = it.tilt.copy(enabled = defaults.tilt))
@@ -131,9 +130,10 @@ class StudioViewModel @Inject constructor(
             it.copy(
                 stage = StudioStage.Ready,
                 layers = layers,
-                scene = it.scene.copy(clock = it.scene.clock.copy(centerY = wallpaper.clockY, color = wallpaper.clockColorInt)),
+                scene = it.scene.copy(clock = wallpaper.clock.copy(
+                    styleId = args[ARG_STYLE] ?: wallpaper.clockStyle, visibility = it.scene.clock.visibility,
+                )),
                 isProWallpaper = wallpaper.isPro,
-                clockColor = wallpaper.clockColorInt,
             )
         }
     }
@@ -243,6 +243,8 @@ class StudioViewModel @Inject constructor(
     companion object {
         const val ARG_PHOTO = "photo"
         const val ARG_WALLPAPER = "wallpaper"
+        private const val PHOTO_STYLE = "slash"
+        private const val PHOTO_CLOCK_WIDTH = 0.88f
         const val ARG_STYLE = "style"
         private const val TYPICAL_WIDTH = 1080
         private const val TYPICAL_HEIGHT = 2400

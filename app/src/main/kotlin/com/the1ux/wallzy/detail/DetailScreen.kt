@@ -116,11 +116,7 @@ class DetailViewModel @Inject constructor(
                 null
             }
             loaded.update {
-                val clock = ClockSpec(
-                    centerY = wallpaper?.clockY ?: 0.26f,
-                    color = wallpaper?.clockColorInt,
-                    visibility = defaults.clockVisibility,
-                )
+                val clock = (wallpaper?.clock ?: ClockSpec()).copy(visibility = defaults.clockVisibility)
                 it.copy(
                     wallpaper = wallpaper, layers = layers, failed = layers == null,
                     scene = SceneSpec(clock, TiltSpec(enabled = defaults.tilt)),

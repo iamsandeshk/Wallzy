@@ -53,17 +53,18 @@ class SceneRendererTest {
 
     @Test
     fun `subject covers the clock only when depth is on`() {
-        val deep = render(blockLayers(), SceneSpec(depth = true))
-        val flat = render(blockLayers(), SceneSpec(depth = false))
+        val clock = ClockSpec(color = WHITE)
+        val deep = render(blockLayers(), SceneSpec(clock, depth = true))
+        val flat = render(blockLayers(), SceneSpec(clock, depth = false))
         val white = { b: Bitmap ->
             IntArray(540 * 1200).also { b.getPixels(it, 0, 540, 0, 0, 540, 1200) }.count { it == WHITE }
         }
         assertEquals(0, white(deep))
         assertNotEquals(0, white(flat))
-        assertEquals(0, white(render(blockLayers(), SceneSpec(depth = false), alpha = 0f)))
+        assertEquals(0, white(render(blockLayers(), SceneSpec(clock, depth = false), alpha = 0f)))
 
-        val hoursOnly = white(render(blockLayers(), SceneSpec(ClockSpec(hoursInFront = true))))
-        val both = white(render(blockLayers(), SceneSpec(ClockSpec(hoursInFront = true, minutesInFront = true))))
+        val hoursOnly = white(render(blockLayers(), SceneSpec(clock.copy(hoursInFront = true))))
+        val both = white(render(blockLayers(), SceneSpec(clock.copy(hoursInFront = true, minutesInFront = true))))
         assertTrue(hoursOnly in 1 until both)
     }
 

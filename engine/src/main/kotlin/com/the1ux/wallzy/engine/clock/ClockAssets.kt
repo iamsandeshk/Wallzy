@@ -3,6 +3,7 @@ package com.the1ux.wallzy.engine.clock
 import android.content.Context
 import android.graphics.Typeface
 import android.util.LruCache
+import com.the1ux.wallzy.domain.ClockSpec
 import kotlinx.serialization.json.Json
 
 /** Clock styles, layouts and fonts bundled as data. Shared by the app and the wallpaper service. */
@@ -20,7 +21,7 @@ class ClockAssets private constructor(private val context: Context) {
     private val typefaces = LruCache<String, Typeface>(24)
 
     /** An id saved by another version of the app may no longer exist, so both fall back. */
-    fun style(id: String): ClockStyle = stylesById[id] ?: styles.first()
+    fun style(id: String): ClockStyle = stylesById[id] ?: stylesById.getValue(ClockSpec.DEFAULT_STYLE)
 
     fun font(id: String): ClockFont = fontsById[id] ?: INTER
 

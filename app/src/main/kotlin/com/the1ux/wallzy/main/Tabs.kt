@@ -60,9 +60,9 @@ import com.the1ux.wallzy.glass.ToggleRow
 import com.the1ux.wallzy.glass.Type
 import com.the1ux.wallzy.glass.pressable
 
-/** Clock styles shown on the featured wallpapers, chosen to show the range. */
-private val FEATURED = listOf("peak" to "wallzy", "orbs" to "duo", "city" to "tower", "flower" to "novel", "pines" to "station")
+private val FEATURED = listOf("peak", "city", "wave", "lighthouse", "planet", "flower", "cactus-night")
 private val HOME_STYLES = listOf(
+    "slash", "cracked", "lightning", "talon", "shatter", "claw", "melt", "live-wire", "explode", "tiger", "half-half", "wildfire",
     "duo", "clear-stack", "station", "skyline", "loud-words", "flip", "novel", "bubble",
     "lagoon", "halo", "terminal", "signature", "twin-towers", "neon", "masthead", "dots",
 )
@@ -81,12 +81,12 @@ fun HomeTab(state: LibraryState, actions: MainActions, padding: PaddingValues) {
         item { ScreenTitle(stringResource(R.string.app_name), Modifier.padding(inset), stringResource(R.string.home_subtitle)) }
         item {
             LazyRow(contentPadding = inset, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(FEATURED.filter { it.first in byId }, key = { it.first }) { (id, style) ->
+                items(FEATURED.filter { it in byId }, key = { it }) { id ->
                     val wallpaper = byId.getValue(id)
                     WallpaperCard(
                         wallpaper, id in state.favouriteIds, { actions.openWallpaper(wallpaper) },
                         Modifier.width(236.dp).height(430.dp),
-                        clock = ClockSpec(styleId = style, centerY = wallpaper.clockY, color = wallpaper.clockColorInt),
+                        clock = wallpaper.clock,
                         corner = 36.dp,
                     )
                 }

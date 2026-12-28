@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.the1ux.wallzy.detail.DetailScreen
 import com.the1ux.wallzy.detail.DetailState
 import com.the1ux.wallzy.domain.CatalogState
+import com.the1ux.wallzy.domain.ProPlan
 import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.domain.SceneSpec
 import com.the1ux.wallzy.glass.GlassQuality
@@ -131,7 +132,7 @@ class LibraryScreensTest : ScreenTest() {
         val sail = demos.all.first { it.id == "sail" }
         var paywall = false
         val layers = runBlocking { demos.layers("sail") }
-        val state = DetailState("sail", sail, layers, SceneSpec(ClockSpec(centerY = sail.clockY)), favourite = true)
+        val state = DetailState("sail", sail, layers, SceneSpec(sail.clock), favourite = true)
         show { DetailScreen(state, false, null, {}, {}, { paywall = true }, {}, { error("Pro must not apply") }, {}) }
         shot("11_detail_pro")
         compose.onNodeWithText("Unlock Pro").performClick()
@@ -144,6 +145,17 @@ class LibraryScreensTest : ScreenTest() {
         shot("12_paywall")
         compose.onNodeWithText("Unlock Pro").assertIsNotEnabled()
         compose.onNodeWithText("Restore purchase").assertIsNotEnabled()
+    }
+
+    @Test
+    fun everyProPlanCanBeBought() {
+        val bought = mutableListOf<ProPlan>()
+        show { PaywallScreen({}, ProPlan.entries.associateWith { "Price" }, { bought += it }) }
+        for (name in listOf("Monthly", "Lifetime", "Yearly")) {
+            compose.onNodeWithText(name).performClick()
+            compose.onNodeWithText("Unlock Pro").performClick()
+        }
+        assertEquals(listOf(ProPlan.MONTHLY, ProPlan.LIFETIME, ProPlan.YEARLY), bought)
     }
 
     @Test

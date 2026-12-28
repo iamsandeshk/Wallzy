@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +54,8 @@ import com.the1ux.wallzy.common.currentMoment
 import com.the1ux.wallzy.domain.ClockPreset
 import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.engine.clock.ClockAssets
+import com.the1ux.wallzy.engine.scene.SceneLayers
+import com.the1ux.wallzy.engine.scene.WallpaperPalette
 import com.the1ux.wallzy.glass.GlassButton
 import com.the1ux.wallzy.glass.GlassChip
 import com.the1ux.wallzy.glass.GlassIconButton
@@ -67,6 +71,8 @@ import com.the1ux.wallzy.glass.rememberGlassHaptics
 import com.the1ux.wallzy.main.LockHint
 import com.the1ux.wallzy.main.VisibilitySegments
 import com.the1ux.wallzy.main.usesLockScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private typealias OnClock = ((ClockSpec) -> ClockSpec) -> Unit
 
@@ -112,7 +118,7 @@ private fun Tile(
 }
 
 @Composable
-fun StylePanel(clock: ClockSpec, isPro: Boolean, clockColor: Int?, onClock: OnClock) {
+fun StylePanel(clock: ClockSpec, isPro: Boolean, onClock: OnClock) {
     val assets = ClockAssets.get(LocalContext.current)
     val all = stringResource(R.string.all)
     val moment by currentMoment()
@@ -132,7 +138,7 @@ fun StylePanel(clock: ClockSpec, isPro: Boolean, clockColor: Int?, onClock: OnCl
                 Tile(
                     style.name, style.id == clock.styleId,
                     // A new style brings its own font and colours; position and size stay.
-                    { onClock { it.copy(styleId = style.id, fontId = null, weight = null, color = clockColor, accent = null) } },
+                    { onClock { it.copy(styleId = style.id, fontId = null, weight = null, color = null, accent = null) } },
                     Modifier.width(104.dp),
                     isPro = style.isPro && !isPro,
                 ) { ClockThumb(ClockSpec(styleId = style.id), moment, Modifier.fillMaxSize(), 200) }
@@ -198,12 +204,18 @@ private val SWATCHES = listOf(
 )
 
 @Composable
-fun ColorPanel(clock: ClockSpec, onClock: OnClock) {
+fun ColorPanel(clock: ClockSpec, layers: SceneLayers?, onClock: OnClock) {
     val style = ClockAssets.get(LocalContext.current).style(clock.styleId)
     var accent by rememberSaveable { mutableStateOf(false) }
     val chosen = if (accent) clock.accent else clock.color
-    val shown = chosen ?: if (accent) style.accentInt else style.colorInt
-    fun set(color: Int?) = onClock { if (accent) it.copy(accent = color) else it.copy(color = color) }
+    val palette by produceState<WallpaperPalette?>(null, layers) {
+        value = layers?.let { withContext(Dispatchers.Default) { WallpaperPalette(it) } }
+    }
+    val colors = remember(palette, (clock.centerY * 10).toInt()) { palette?.at(clock.centerY) }
+    val matched = colors.takeIf { clock.matchWallpaper }
+    val shown = if (accent) style.accent(clock, matched) else style.primary(clock, matched)
+    val ownColors = clock.color == null && clock.accent == null
+    fun set(color: Int) = onClock { if (accent) it.copy(accent = color) else it.copy(color = color) }
 
     val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(shown, it) }
     // White and black have no hue of their own, so the last one picked is remembered.
@@ -213,8 +225,46 @@ fun ColorPanel(clock: ClockSpec, onClock: OnClock) {
         set(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
 
     Settings {
+        LazyRow(
+            Modifier.height(48.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item {
+                GlassChip(stringResource(R.string.color_match), ownColors && clock.matchWallpaper, {
+                    onClock { it.copy(matchWallpaper = true, color = null, accent = null) }
+                })
+            }
+            itemsIndexed(colors?.pairs.orEmpty()) { i, (first, second) ->
+                val description = stringResource(R.string.color_pair, i + 1)
+                val selected = clock.color == first && clock.accent == second
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .selectable(selected, remember { MutableInteractionSource() }, null, role = Role.RadioButton) {
+                            onClock { it.copy(color = first, accent = second) }
+                        }
+                        .semantics { contentDescription = description },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val halves = Brush.horizontalGradient(0.5f to Color(first), 0.5f to Color(second))
+                    Box(
+                        Modifier.size(34.dp).background(halves, CircleShape)
+                            .border(if (selected) 3.dp else 1.dp, if (selected) Palette.Accent else Color(0x4DFFFFFF), CircleShape),
+                    )
+                }
+            }
+            item {
+                GlassChip(stringResource(R.string.style_default), ownColors && !clock.matchWallpaper, {
+                    onClock { it.copy(matchWallpaper = false, color = null, accent = null) }
+                })
+            }
+        }
         Segments(
-            listOf(false to stringResource(R.string.color_clock), true to stringResource(R.string.color_accent)),
+            listOf(
+                false to stringResource(if (style.isTwoTone) R.string.color_hours else R.string.color_clock),
+                true to stringResource(if (style.isTwoTone) R.string.color_minutes else R.string.color_accent),
+            ),
             accent, { accent = it },
         )
         LazyRow(
@@ -222,7 +272,6 @@ fun ColorPanel(clock: ClockSpec, onClock: OnClock) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            item { GlassChip(stringResource(R.string.style_default), chosen == null, { set(null) }) }
             items(SWATCHES, key = { it.first }) { (name, value) ->
                 val color = Color(value)
                 val description = stringResource(R.string.color_swatch, name)
@@ -270,6 +319,7 @@ private fun ClosedFloatingPointRange<Float>.at(fraction: Float) = start + (endIn
 
 private val WIDTH = 0.3f..1f
 private val HEIGHT = 0.6f..2f
+private const val MAX_ROTATION = 20f
 private val SPACING = -0.08f..0.4f
 private val ACROSS = 0.1f..0.9f
 private val DOWN = 0.08f..0.92f
@@ -289,6 +339,11 @@ fun LayoutPanel(clock: ClockSpec, onClock: OnClock) = Settings {
     SliderRow(
         stringResource(R.string.position_vertical), unit(clock.centerY, DOWN),
         { v -> onClock { it.copy(centerY = DOWN.at(v)) } },
+    )
+    SliderRow(
+        stringResource(R.string.rotation), (clock.rotation + MAX_ROTATION) / (2 * MAX_ROTATION),
+        // Settles on level when close to it.
+        { v -> onClock { it.copy(rotation = ((v * 2 - 1) * MAX_ROTATION).let { a -> if (a in -1f..1f) 0f else a }) } },
     )
     ToggleRow(stringResource(R.string.show_date), clock.showDate, { v -> onClock { it.copy(showDate = v) } })
     Label(stringResource(R.string.show_clock), Modifier.padding(vertical = 8.dp))

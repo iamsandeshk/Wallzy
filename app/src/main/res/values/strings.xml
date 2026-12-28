@@ -83,9 +83,15 @@
     <string name="pro_active">Unlocked on this phone</string>
     <string name="pro_hint">Every wallpaper and every clock style</string>
     <string name="pro_feature_wallpapers">Every Pro wallpaper</string>
-    <string name="pro_feature_styles">Glass, Words and Analog clock styles</string>
-    <string name="pro_feature_once">One purchase, no subscription</string>
+    <string name="pro_feature_styles">Every Pro clock style, from Kintsugi to Glass</string>
+    <string name="pro_feature_new">New Pro wallpapers and styles as they arrive</string>
     <string name="unlock_pro">Unlock Pro</string>
+    <string name="plan_yearly">Yearly</string>
+    <string name="plan_monthly">Monthly</string>
+    <string name="plan_lifetime">Lifetime</string>
+    <string name="plan_yearly_hint">Renews every year. Cancel any time in Google Play.</string>
+    <string name="plan_monthly_hint">Renews every month. Cancel any time in Google Play.</string>
+    <string name="plan_lifetime_hint">Pay once and keep Pro. No subscription.</string>
     <string name="restore">Restore purchase</string>
     <string name="billing_not_ready">Purchases aren\'t available in this version yet.</string>
     <string name="studio_style">Style</string>
@@ -97,6 +103,10 @@
     <string name="all">All</string>
     <string name="style_default">Style\'s own</string>
     <string name="font_weight">Weight</string>
+    <string name="color_match">Match wallpaper</string>
+    <string name="color_pair">Wallpaper colours %1$d</string>
+    <string name="color_hours">Hours</string>
+    <string name="color_minutes">Minutes</string>
     <string name="color_clock">Clock</string>
     <string name="color_accent">Accent</string>
     <string name="color_swatch">Colour %1$s</string>
@@ -105,6 +115,7 @@
     <string name="color_brightness">Brightness</string>
     <string name="clock_height">Clock height</string>
     <string name="letter_spacing">Letter spacing</string>
+    <string name="rotation">Rotation</string>
     <string name="position_horizontal">Left to right</string>
     <string name="position_vertical">Top to bottom</string>
     <string name="show_date">Show date</string>

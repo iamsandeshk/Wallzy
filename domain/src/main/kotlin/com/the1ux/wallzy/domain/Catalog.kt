@@ -12,10 +12,24 @@ data class Wallpaper(
     val isPro: Boolean = false,
     /** Clock height that shows this picture's depth best. */
     val clockY: Float = 0.26f,
-    /** AARRGGBB, for pictures too pale for a white clock. */
-    val clockColor: String? = null,
+    /** The clock style this picture is first shown with. */
+    val clockStyle: String = ClockSpec.DEFAULT_STYLE,
 ) {
-    val clockColorInt: Int? get() = clockColor?.toLong(16)?.toInt()
+    val clock: ClockSpec get() = ClockSpec(styleId = clockStyle, centerY = clockY, width = CLOCK_WIDTH)
+
+    private companion object {
+        const val CLOCK_WIDTH = 0.88f
+    }
+}
+
+/** The ways to buy Pro. The ids must match the products created in Play Console. */
+enum class ProPlan(val productId: String, val basePlanId: String?) {
+    YEARLY("wallzy_pro", "yearly"),
+    MONTHLY("wallzy_pro", "monthly"),
+    LIFETIME("wallzy_pro_lifetime", null),
+    ;
+
+    val isSubscription: Boolean get() = basePlanId != null
 }
 
 sealed interface CatalogState {

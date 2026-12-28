@@ -50,8 +50,7 @@ class StudioScreensTest : ScreenTest() {
         val entry = demos.all.first { it.id == wallpaper }
         state = StudioState(
             StudioStage.Ready, runBlocking { demos.layers(wallpaper) },
-            SceneSpec(clock.copy(centerY = entry.clockY, color = clock.color ?: entry.clockColorInt)),
-            clockColor = entry.clockColorInt,
+            SceneSpec(clock.copy(centerY = entry.clockY)),
         )
         show {
             StudioScreen(
@@ -71,6 +70,7 @@ class StudioScreensTest : ScreenTest() {
     @Test
     fun styles() {
         studio("flower", ClockSpec(color = 0xFFFF0000.toInt(), fontId = "bungee", width = 0.6f))
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Stacked"))
         compose.onNodeWithText("Stacked").performClick()
         settle()
         compose.onNodeWithText("Duo").performClick()
@@ -78,10 +78,21 @@ class StudioScreensTest : ScreenTest() {
         val clock = state.scene.clock
         assertEquals("duo", clock.styleId)
         assertNull(clock.fontId)
-        assertEquals(state.clockColor, clock.color)
+        assertNull(clock.color)
+        assertTrue(clock.matchWallpaper)
         assertEquals(0.6f, clock.width, 0f)
         compose.onNodeWithText("Set wallpaper").performClick()
         assertTrue(saved)
+    }
+
+    @Test
+    fun reshapedStyles() {
+        studio("pines", ClockSpec(styleId = "cracked", width = 0.88f))
+        compose.onNodeWithText("Electric").performClick()
+        settle()
+        compose.onNodeWithText("Lightning").performClick()
+        assertEquals("lightning", state.scene.clock.styleId)
+        shot("20b_studio_reshaped")
     }
 
     @Test
@@ -103,17 +114,24 @@ class StudioScreensTest : ScreenTest() {
     @Test
     fun colours() {
         studio("orbs", ClockSpec(styleId = "duo"), tab = 2)
-        val swatches = compose.onNode(hasScrollToNodeAction())
+        compose.onNodeWithContentDescription("Wallpaper colours 1").performClick()
+        assertTrue(state.scene.clock.color != null && state.scene.clock.accent != null)
+        val swatches = compose.onAllNodes(hasScrollToNodeAction())[1]
         swatches.performScrollToNode(hasContentDescription("Colour Violet"))
         compose.onNodeWithContentDescription("Colour Violet").performClick()
         assertEquals(0xFF7C5CFF.toInt(), state.scene.clock.color)
-        compose.onNodeWithText("Accent").performClick()
+        compose.onNodeWithText("Minutes").performClick()
         compose.onNodeWithContentDescription("Hue").performTouchInput { click(Offset(width * 0.5f, centerY)) }
         assertTrue(state.scene.clock.accent != null)
         shot("23_studio_colour")
-        swatches.performScrollToNode(hasText("Style's own"))
+        val first = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        first.performScrollToNode(hasText("Style's own"))
         compose.onNodeWithText("Style's own").performClick()
         assertNull(state.scene.clock.accent)
+        assertTrue(!state.scene.clock.matchWallpaper)
+        first.performScrollToNode(hasText("Match wallpaper"))
+        compose.onNodeWithText("Match wallpaper").performClick()
+        assertTrue(state.scene.clock.matchWallpaper)
     }
 
     @Test

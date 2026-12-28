@@ -72,6 +72,12 @@ class ClockFaceTest {
     }
 
     @Test
+    fun `every effect is used and every effect style is known`() {
+        val used = assets.styles.map { it.effect }.filter { it.isNotEmpty() }.toSet()
+        assertEquals(EffectScope.ALL.keys, used)
+    }
+
+    @Test
     fun `every font loads and fits`() {
         val blank = pixels(builder.build(ClockSpec(fontId = "inter"), at(10, 28), 160).behind!!).contentHashCode()
         for (font in assets.fonts - ClockAssets.INTER) {
@@ -85,7 +91,7 @@ class ClockFaceTest {
 
     @Test
     fun `hours and minutes split between layers`() {
-        for (id in listOf("wallzy", "duo", "flip", "station", "spoken")) {
+        for (id in listOf("wallzy", "duo", "flip", "station", "spoken", "cracked", "lightning")) {
             val split = builder.build(ClockSpec(styleId = id, hoursInFront = true), at(10, 28), 200)
             assertNotNull(split.behind)
             assertNotNull(split.front)
@@ -95,9 +101,9 @@ class ClockFaceTest {
 
     @Test
     fun `extreme settings stay inside the bitmap`() {
-        for (style in assets.styles.distinctBy { it.layout }) {
+        for (style in assets.styles.distinctBy { it.layout to it.effect }) {
             for (height in listOf(0.6f, 2f)) {
-                val spec = ClockSpec(styleId = style.id, height = height, spacing = 0.2f)
+                val spec = ClockSpec(styleId = style.id, height = height, spacing = 0.2f, rotation = if (height > 1) 20f else -20f)
                 assertTrue("${style.id} x$height", builder.build(spec, at(20, 58), 160).behind!!.isClearAtEdges())
             }
         }

@@ -1,5 +1,7 @@
 package com.the1ux.wallzy.engine.clock
 
+import com.the1ux.wallzy.domain.ClockSpec
+import com.the1ux.wallzy.engine.scene.WallpaperColors
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -33,7 +35,7 @@ data class ClockElement(
     /** x, y, width, height. Text is scaled to fit inside. */
     val box: List<Float>,
     /**
-     * time, hours, hours2, minutes, h1, h2, m1, m2, hourWords, minuteWords, `date:SKELETON`
+     * time, poster (the time without a colon, filling its box), hours, hours2, minutes, h1, h2, m1, m2, hourWords, minuteWords, `date:SKELETON`
      * (reordered for the locale), `raw:PATTERN` or `literal:TEXT`.
      */
     val text: String = "",
@@ -76,6 +78,12 @@ enum class ClockFill {
 
     /** Hours solid, minutes outlined. */
     @SerialName("halfOutline") HALF_OUTLINE,
+
+    /** Two colours, melting into the picture towards the bottom. */
+    @SerialName("fade") FADE,
+
+    /** Two colours, shaded like polished metal. */
+    @SerialName("metal") METAL,
 }
 
 @Serializable
@@ -91,10 +99,32 @@ data class ClockStyle(
     val color: String = "FFFFFFFF",
     val accent: String = "",
     @SerialName("pro") val isPro: Boolean = false,
+    /** How the digits are reshaped, by name in [EffectScope.ALL]. */
+    val effect: String = "",
+    /** Leans the clock; negative leans to the right. */
+    val skew: Float = 0f,
+    /** Degrees clockwise. */
+    val rotate: Float = 0f,
+    /** Gives the hours, not the minutes, the picture's strong colour. */
+    val swap: Boolean = false,
 ) {
     val colorInt: Int get() = color.toLong(16).toInt()
+    val isTwoTone: Boolean get() = accent.isNotEmpty() || effect.isNotEmpty() || fill in TWO_TONE
     val accentInt: Int get() = accent.ifEmpty { color }.toLong(16).toInt()
+
+    private val strongFirst get() = swap || !isTwoTone
+
+    /** The colour of the clock, or of the hours in a two-colour style. [colors] are the wallpaper's. */
+    fun primary(spec: ClockSpec, colors: WallpaperColors?): Int =
+        spec.color ?: colors?.let { if (strongFirst) it.vivid else it.neutral } ?: colorInt
+
+    /** The second colour, used for the minutes in a two-colour style. */
+    fun accent(spec: ClockSpec, colors: WallpaperColors?): Int =
+        spec.accent ?: colors?.let { if (strongFirst) it.neutral else it.vivid }
+            ?: if (accent.isNotEmpty()) accentInt else primary(spec, null)
 }
+
+private val TWO_TONE = setOf(ClockFill.DUO, ClockFill.HALF_OUTLINE, ClockFill.FADE, ClockFill.METAL)
 
 @Serializable
 data class ClockFont(

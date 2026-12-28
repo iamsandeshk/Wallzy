@@ -147,9 +147,9 @@ fun StudioScreen(
                             actions.onScene { it.copy(clock = change(it.clock)) }
                         }
                         when (tab) {
-                            0 -> StylePanel(clock, isPro, state.clockColor, onClock)
+                            0 -> StylePanel(clock, isPro, onClock)
                             1 -> FontPanel(clock, onClock)
-                            2 -> ColorPanel(clock, onClock)
+                            2 -> ColorPanel(clock, state.layers, onClock)
                             3 -> LayoutPanel(clock, onClock)
                             4 -> DepthPanel(state, actions)
                             else -> PresetPanel(presets, onClock, { namingPreset = true }, { presetToDelete = it })

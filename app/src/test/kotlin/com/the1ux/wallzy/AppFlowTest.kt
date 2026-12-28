@@ -88,8 +88,8 @@ class AppFlowTest {
     fun aStyleFromHomeOpensInStudio() {
         awaitDescription("First Light")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Clock styles"))
-        compose.onNodeWithContentDescription("Duo").performClick()
+        compose.onNodeWithContentDescription("Slash").performClick()
         awaitText("Set wallpaper")
-        compose.onNode(hasText("Duo").and(isSelected())).assertExists()
+        compose.onNode(hasText("Slash").and(isSelected())).assertExists()
     }
 }
