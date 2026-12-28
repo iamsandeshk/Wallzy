@@ -2,14 +2,15 @@
 
 An Android live wallpaper app that puts the clock behind the subject of your photo.
 
-**Status:** every screen works with built-in wallpapers. Still to come: Firebase (catalogue, sign-in, key delivery), Play Billing, and encrypted wallpapers hosted on GitHub. Pro will be sold monthly, yearly or once for life (`ProPlan` holds the Play product ids). Until then buying Pro is disabled; debug builds have a switch in Settings that unlocks Pro for testing.
+**Status:** every screen works with built-in wallpapers. Still to come: Firebase (catalogue, sign-in, key delivery), Play Billing, and encrypted wallpapers hosted on GitHub. Pro will be sold monthly, yearly or once for life (`ProPlan` holds the Play product ids). Until then buying Pro is disabled; debug and preview builds have a switch in Settings that unlocks Pro for testing.
 
 ## Build
 
 Needs JDK 21 and the Android SDK (platform 37.2).
 
 ```
-./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assemblePreview        # for phones: app/build/outputs/apk/preview/app-preview.apk
+./gradlew :app:assembleDebug          # for development; noticeably less smooth
 ./gradlew testDebugUnitTest :domain:test
 ```
 

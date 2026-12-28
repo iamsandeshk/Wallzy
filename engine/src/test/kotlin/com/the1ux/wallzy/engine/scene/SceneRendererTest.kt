@@ -69,6 +69,25 @@ class SceneRendererTest {
     }
 
     @Test
+    fun `a prepared clock is ready for every renderer, wherever it is moved`() {
+        val cache = SceneCache()
+        val layers = blockLayers()
+        val scene = SceneSpec(ClockSpec(styleId = "cracked", centerY = 0.3f))
+        val first = SceneRenderer(context, cache)
+        fun SceneRenderer.ready(scene: SceneSpec) = isReady(540, 1200, layers, scene, moment)
+        assertTrue(!first.ready(scene))
+        first.prepare(540, 1200, layers, scene, moment)
+        assertTrue(first.ready(scene) && SceneRenderer(context, cache).ready(scene))
+        assertTrue(first.ready(scene.copy(clock = scene.clock.copy(centerX = 0.2f))))
+        assertTrue(!first.ready(scene.copy(clock = scene.clock.copy(styleId = "duo"))))
+
+        // What is on screen must outlive the shared cache, or the clock would vanish.
+        first.draw(Canvas(Bitmap.createBitmap(540, 1200, Bitmap.Config.ARGB_8888)), 540, 1200, layers, scene, moment)
+        cache.clear()
+        assertTrue(first.ready(scene))
+    }
+
+    @Test
     fun `rebuilding layers replaces the subject behind the clock`() {
         val source = Bitmap.createBitmap(600, 1300, Bitmap.Config.ARGB_8888).apply {
             eraseColor(BLUE)

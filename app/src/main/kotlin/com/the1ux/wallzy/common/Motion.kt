@@ -21,6 +21,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,9 @@ enum class PageMotion {
     RISE,
 }
 
+/** False while a page is still moving into place. Heavy or attention-grabbing work can wait for it. */
+val LocalPageSettled = staticCompositionLocalOf { true }
+
 /** Remembers where the last opened wallpaper was, so that its page can grow out of it. */
 class Hero {
     var origin: Rect? = null
@@ -64,16 +70,20 @@ class Hero {
 
 val LocalHero = staticCompositionLocalOf { Hero() }
 
-private const val DURATION = 420
+private const val DURATION = 450
+
+/** A new page is built in the first frame or two. Starting just after keeps that out of the movement. */
+private const val HEAD_START = 40
 
 /** Gives the arriving page a moment to draw the same picture before it starts to show. */
 private const val BLEND_DELAY = 90
-private val Settle: Easing = CubicBezierEasing(0.22f, 0.9f, 0.24f, 1f)
+private val Settle: Easing = CubicBezierEasing(0.28f, 0.5f, 0.1f, 1f)
 
 /** Close to even, because a held back swipe runs through it by hand. */
 private val Return: Easing = CubicBezierEasing(0.4f, 0.2f, 0.5f, 1f)
 
-private fun <T> move(easing: Easing = Settle): FiniteAnimationSpec<T> = tween(DURATION, easing = easing)
+private fun <T> move(easing: Easing = Settle): FiniteAnimationSpec<T> =
+    tween(DURATION, if (easing === Settle) HEAD_START else 0, easing)
 
 /**
  * Transitions between pages. [direction] is 1 when a new page comes from the right, -1 from the left.
@@ -133,11 +143,12 @@ fun AnimatedContentScope.Page(zoom: Boolean, isCovered: () -> Boolean, content: 
         { move(if (targetState == EnterExitState.Visible) Settle else Return) },
         label = "page",
     ) { if (it == EnterExitState.Visible) 1f else 0f }
+    val settled = underneath || transition.currentState == EnterExitState.Visible
     val hero = LocalHero.current
     val origin = remember { if (zoom) hero.origin else null }
 
     Box(
-        Modifier.fillMaxSize().graphicsLayer {
+        Modifier.fillMaxSize().preferredFrameRate(FrameRateCategory.High).graphicsLayer {
             val p = progress
             if (underneath || p >= 1f || size.width == 0f) return@graphicsLayer
             clip = true
@@ -159,7 +170,7 @@ fun AnimatedContentScope.Page(zoom: Boolean, isCovered: () -> Boolean, content: 
             shape = Window(crop, lerp(28.dp.toPx() / scale, radius, p) * ((1f - p) * 12f).coerceAtMost(1f))
             alpha = (p * 8f).coerceIn(0f, 1f)
         },
-    ) { content() }
+    ) { CompositionLocalProvider(LocalPageSettled provides settled) { content() } }
 }
 
 /** The full width of a page, less [crop] at the top and bottom. */

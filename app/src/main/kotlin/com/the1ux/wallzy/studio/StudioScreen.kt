@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.the1ux.wallzy.R
+import com.the1ux.wallzy.common.LocalPageSettled
 import com.the1ux.wallzy.common.ScenePreview
 import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.applyMessages
@@ -119,6 +120,7 @@ fun StudioScreen(
     var namingPreset by rememberSaveable { mutableStateOf(false) }
     var presetToDelete by remember { mutableStateOf<ClockPreset?>(null) }
 
+    val settled = LocalPageSettled.current
     val style = ClockAssets.get(LocalContext.current).style(state.scene.clock.styleId)
     val locked = !isPro && (state.isProWallpaper || style.isPro)
 
@@ -144,7 +146,7 @@ fun StudioScreen(
                 is StudioStage.Failed -> Status(stringResource(stage.message))
                 StudioStage.EditingMask, StudioStage.Opening -> Unit
                 StudioStage.Ready -> AnimatedVisibility(
-                    remember { MutableTransitionState(false) }.apply { targetState = controlsShown },
+                    remember { MutableTransitionState(false) }.apply { targetState = controlsShown && settled },
                     Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),

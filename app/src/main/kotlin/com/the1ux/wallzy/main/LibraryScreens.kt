@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.the1ux.wallzy.R
+import com.the1ux.wallzy.common.LocalPageSettled
 import com.the1ux.wallzy.common.Notice
 import com.the1ux.wallzy.common.ScreenTitle
 import com.the1ux.wallzy.common.WallpaperGrid
@@ -98,7 +99,9 @@ fun SearchScreen(
     }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
+    // The keyboard waits for the page, so the two don't move at once.
+    val settled = LocalPageSettled.current
+    LaunchedEffect(settled) { if (settled && query.isEmpty()) focus.requestFocus() }
 
     GlassScaffold(
         Modifier.imePadding(),

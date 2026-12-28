@@ -11,7 +11,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /** Clock colours taken from a picture, all readable against the part of it the clock covers. */
-class WallpaperColors(
+data class WallpaperColors(
     /** The typical colour behind the clock. */
     val background: Int,
     /** Near white or near black, warmed or cooled to suit the picture. */

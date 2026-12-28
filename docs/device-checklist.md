@@ -41,3 +41,11 @@ Note the phone model and Android version with your results.
 22. In Studio, change the clock and tap the heart. It should appear under Favourites and open exactly as you saved it. Try this with your own photo too.
 23. In Settings > Change wallpaper automatically, choose Favourites and 15 minutes. Lock the phone for a while, then unlock.
 24. Choose a folder of photos, then tap Change now a few times. Restart the phone and try again.
+
+## Version 0.4.1
+
+Use the `preview` build; `debug` builds stutter whatever the code does.
+
+25. Settings is the round button at the top right of Home, and only there. The bar has three tabs with equal pills.
+26. Open and close several wallpapers, Studio, Settings and Search. Does anything skip a beat, above all the first time?
+27. In Studio, drag Size and Font weight. The clock should follow without the slider stuttering.

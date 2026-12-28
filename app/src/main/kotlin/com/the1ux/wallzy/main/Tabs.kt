@@ -47,10 +47,12 @@ import com.the1ux.wallzy.common.ScreenTitle
 import com.the1ux.wallzy.common.WallpaperCard
 import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.currentMoment
+import com.the1ux.wallzy.common.screenPadding
 import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.domain.ClockVisibility
 import com.the1ux.wallzy.domain.byCategory
 import com.the1ux.wallzy.engine.clock.ClockAssets
+import com.the1ux.wallzy.glass.GlassScaffold
 import com.the1ux.wallzy.glass.Icon
 import com.the1ux.wallzy.glass.Label
 import com.the1ux.wallzy.glass.Lucide
@@ -249,7 +251,13 @@ fun FavouritesTab(state: LibraryState, actions: MainActions, padding: PaddingVal
 }
 
 @Composable
-fun SettingsTab(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, padding: PaddingValues) {
+fun SettingsScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, onBack: () -> Unit) = GlassScaffold(
+    content = { SettingsList(state, wallpaperActive, actions, screenPadding(top = 76.dp)) },
+    controls = { BackButton(onBack) },
+)
+
+@Composable
+private fun SettingsList(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, padding: PaddingValues) {
     val settings = state.settings
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle(stringResource(R.string.tab_settings)) }
@@ -296,7 +304,7 @@ fun SettingsTab(state: LibraryState, wallpaperActive: Boolean, actions: MainActi
                 }
             }
         }
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.TESTING) {
             item { GroupTitle(R.string.settings_testing) }
             item {
                 Card {

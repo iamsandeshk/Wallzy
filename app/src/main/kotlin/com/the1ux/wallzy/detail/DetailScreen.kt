@@ -27,6 +27,8 @@ import androidx.lifecycle.viewModelScope
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.ApplyResult
 import com.the1ux.wallzy.common.ApplyWallpaper
+import com.the1ux.wallzy.common.LocalPageSettled
+import com.the1ux.wallzy.common.LocalWallpaperImages
 import com.the1ux.wallzy.common.Notice
 import com.the1ux.wallzy.common.ProBadge
 import com.the1ux.wallzy.common.ScenePreview
@@ -34,7 +36,6 @@ import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.applyMessages
 import com.the1ux.wallzy.common.wallpaperIsActive
 import com.the1ux.wallzy.domain.CatalogState
-import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.domain.Entitlements
 import com.the1ux.wallzy.domain.FavouritesRepository
 import com.the1ux.wallzy.domain.SceneSpec
@@ -111,17 +112,17 @@ class DetailViewModel @Inject constructor(
             val wallpaper = list?.find { it.id == id }
             val defaults = settings.settings.first()
             val layers = try {
-                wallpaper?.let { images.layers(id) }
+                wallpaper?.let {
+                    val clock = it.clock.copy(visibility = defaults.clockVisibility)
+                    loaded.update { state ->
+                        state.copy(wallpaper = it, scene = SceneSpec(clock, TiltSpec(enabled = defaults.tilt)))
+                    }
+                    images.layers(id)
+                }
             } catch (_: IOException) {
                 null
             }
-            loaded.update {
-                val clock = (wallpaper?.clock ?: ClockSpec()).copy(visibility = defaults.clockVisibility)
-                it.copy(
-                    wallpaper = wallpaper, layers = layers, failed = layers == null,
-                    scene = SceneSpec(clock, TiltSpec(enabled = defaults.tilt)),
-                )
-            }
+            loaded.update { it.copy(layers = layers, failed = layers == null) }
         }
     }
 
@@ -181,9 +182,14 @@ fun DetailScreen(
                     Modifier.align(Alignment.Center), stringResource(R.string.try_again), onRetry,
                 )
             } else {
-                // The small version stands in until the full one is ready.
-                WallpaperThumb(state.id, Modifier.fillMaxSize())
-                state.layers?.let { ScenePreview(it, state.scene, Modifier.fillMaxSize()) }
+                // The small version stands in until the full one is ready and the page has stopped moving.
+                val small = LocalWallpaperImages.current.cachedThumbnail(state.id)
+                val layers = if (LocalPageSettled.current) state.layers ?: small else small ?: state.layers
+                if (layers == null || state.wallpaper == null) {
+                    WallpaperThumb(state.id, Modifier.fillMaxSize())
+                } else {
+                    ScenePreview(layers, state.scene, Modifier.fillMaxSize())
+                }
             }
         },
         controls = {

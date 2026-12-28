@@ -92,12 +92,11 @@ private class TabSlots(val widths: List<Float>, inset: Float) {
     }
 }
 
-/** Longer labels get wider tabs, so the selection always covers the whole word. */
+/** All alike while every label fits. Otherwise longer labels get wider tabs, so the selection covers the whole word. */
 private fun tabWidths(labels: List<Float>, available: Float, margin: Float): List<Float> {
     val spare = (available - labels.sum()) / labels.size
     val even = available / labels.size
-    val softened = labels.map { 0.6f * (it + spare) + 0.4f * even }
-    return if (softened.indices.all { softened[it] >= labels[it] + 2 * margin }) softened else labels.map { it + spare }
+    return if (labels.all { even >= it + 2 * margin }) labels.map { even } else labels.map { it + spare }
 }
 
 /**

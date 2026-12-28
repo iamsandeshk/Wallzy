@@ -1,6 +1,11 @@
 package com.the1ux.wallzy.main
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -44,6 +49,7 @@ data class MainActions(
     val openCategory: (String) -> Unit = {},
     val openLook: (FavouriteLook) -> Unit = {},
     val openAutoChange: () -> Unit = {},
+    val openSettings: () -> Unit = {},
     val openStyle: (styleId: String) -> Unit = {},
     val openSearch: () -> Unit = {},
     val openPaywall: () -> Unit = {},
@@ -55,7 +61,7 @@ data class MainActions(
 )
 
 @Composable
-fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, initialTab: Int = 0) {
+fun MainScreen(state: LibraryState, actions: MainActions, initialTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val saved = rememberSaveableStateHolder()
     GlassScaffold(
@@ -63,7 +69,7 @@ fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActio
             AnimatedContent(tab, transitionSpec = { tabTransition(targetState > initialState).let { (enter, exit) -> enter togetherWith exit } }, label = "tab") { shown ->
                 saved.SaveableStateProvider(shown) {
                     val padding = screenPadding(bottom = 100.dp)
-                    if (shown != SETTINGS && state.catalog == CatalogState.Failed) {
+                    if (state.catalog == CatalogState.Failed) {
                         Notice(
                             Lucide.CircleAlert,
                             stringResource(R.string.error_catalog_title),
@@ -76,14 +82,24 @@ fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActio
                         when (shown) {
                             HOME -> HomeTab(state, actions, padding)
                             CATEGORIES -> CategoriesTab(state, actions, padding)
-                            FAVOURITES -> FavouritesTab(state, actions, padding) { tab = HOME }
-                            else -> SettingsTab(state, wallpaperActive, actions, padding)
+                            else -> FavouritesTab(state, actions, padding) { tab = HOME }
                         }
                     }
                 }
             }
         },
         controls = {
+            AnimatedVisibility(
+                tab == HOME,
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(top = 14.dp, end = 20.dp),
+                enter = fadeIn() + scaleIn(initialScale = 0.8f),
+                exit = fadeOut() + scaleOut(targetScale = 0.8f),
+            ) {
+                GlassIconButton(Lucide.Settings, stringResource(R.string.tab_settings), actions.openSettings, size = 44.dp)
+            }
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -99,7 +115,6 @@ fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActio
                         GlassTab(Lucide.House, stringResource(R.string.tab_home)),
                         GlassTab(Lucide.LayoutGrid, stringResource(R.string.tab_categories)),
                         GlassTab(Lucide.Heart, stringResource(R.string.tab_favourites)),
-                        GlassTab(Lucide.Settings, stringResource(R.string.tab_settings)),
                     ),
                     tab,
                     { tab = it },
@@ -114,4 +129,3 @@ fun MainScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActio
 const val HOME = 0
 const val CATEGORIES = 1
 const val FAVOURITES = 2
-const val SETTINGS = 3

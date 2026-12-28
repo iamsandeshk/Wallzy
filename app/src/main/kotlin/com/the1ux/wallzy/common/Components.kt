@@ -122,17 +122,28 @@ private fun SceneThumb(
         }
     }
     val alpha by animateFloatAsState(if (layers == null) 0f else 1f, label = "thumb")
-    val renderer = remember { SceneRenderer(context) }
     val moment by currentMoment()
-    Canvas(modifier.background(Palette.Fill).graphicsLayer { this.alpha = alpha }) {
+    val picture = modifier.background(Palette.Fill).graphicsLayer { this.alpha = alpha }
+    if (scene != null) {
+        val smooth = rememberSmoothScene(layers, scene, moment)
+        Canvas(picture.then(smooth.measure)) { with(smooth) { draw() } }
+        return
+    }
+    val renderer = remember { SceneRenderer(context, sceneCache) }
+    Canvas(picture) {
         val current = layers ?: return@Canvas
         drawIntoCanvas {
             renderer.draw(
-                it.nativeCanvas, size.width.toInt(), size.height.toInt(), current, scene ?: SceneSpec(), moment,
-                clockAlpha = if (scene == null) 0f else 1f,
+                it.nativeCanvas, size.width.toInt(), size.height.toInt(), current, SceneSpec(), moment, clockAlpha = 0f,
             )
         }
     }
+}
+
+/** Lets go of clocks that are quick to draw again, while the app is out of sight. */
+fun releaseClocks() {
+    faces.evictAll()
+    sceneCache.clear()
 }
 
 /** Clock faces already drawn, so that lists don't fill in again each time they open. */
@@ -148,7 +159,7 @@ fun ClockThumb(spec: ClockSpec, moment: ClockMoment, modifier: Modifier = Modifi
     var face by remember { mutableStateOf(faces.get(key)) }
     LaunchedEffect(key) {
         face = faces.get(key) ?: withContext(Dispatchers.Default) {
-            ClockFaceBuilder(ClockAssets.get(context)).build(spec, moment, widthPx).behind?.asImageBitmap()
+            ClockFaceBuilder(ClockAssets.get(context)).build(spec, moment, widthPx).behind?.apply { prepareToDraw() }?.asImageBitmap()
         }?.also { faces.put(key, it) }
     }
     val alpha by animateFloatAsState(if (face == null) 0f else 1f, label = "face")

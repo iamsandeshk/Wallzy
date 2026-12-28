@@ -70,6 +70,6 @@ class DemoWallpapers @Inject constructor(
     private fun decode(path: String, sample: Int): Bitmap {
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = context.assets.open("demo/$path").use { BitmapFactory.decodeStream(it, null, options) }
-        return checkNotNull(bitmap) { "Bundled image demo/$path is broken" }
+        return checkNotNull(bitmap) { "Bundled image demo/$path is broken" }.apply { prepareToDraw() }
     }
 }

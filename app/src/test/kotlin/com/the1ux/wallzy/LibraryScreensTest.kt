@@ -41,7 +41,7 @@ import com.the1ux.wallzy.main.LibraryState
 import com.the1ux.wallzy.main.LicencesScreen
 import com.the1ux.wallzy.main.MainActions
 import com.the1ux.wallzy.main.MainScreen
-import com.the1ux.wallzy.main.SETTINGS
+import com.the1ux.wallzy.main.SettingsScreen
 import com.the1ux.wallzy.main.SearchScreen
 import com.the1ux.wallzy.paywall.PaywallScreen
 import kotlinx.coroutines.runBlocking
@@ -53,12 +53,14 @@ class LibraryScreensTest : ScreenTest() {
     @Test
     fun homeAndTabs() {
         var opened = ""
-        show { MainScreen(library, false, MainActions(openWallpaper = { opened = it.id })) }
+        show { MainScreen(library, MainActions(openWallpaper = { opened = it.id })) }
         shot("01_home")
+        compose.onNodeWithContentDescription("Settings").assertExists()
         compose.onAllNodesWithContentDescription("First Light").onFirst().performClick()
         assertEquals("peak", opened)
         compose.onNodeWithContentDescription("Categories").performClick()
         shot("03_categories")
+        compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
         compose.onNodeWithText("Ocean").assertExists()
         compose.onNodeWithContentDescription("Favourites").performClick()
         shot("04_favourites")
@@ -67,14 +69,14 @@ class LibraryScreensTest : ScreenTest() {
 
     @Test
     fun homeFurtherDown() {
-        show { MainScreen(library, false, MainActions()) }
+        show { MainScreen(library, MainActions()) }
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Space"))
         shot("02_home_scrolled")
     }
 
     @Test
     fun tabBarSelectionCanBeDragged() {
-        show { MainScreen(library, false, MainActions()) }
+        show { MainScreen(library, MainActions()) }
         compose.onNodeWithContentDescription("Home").performTouchInput {
             down(center)
             repeat(10) { moveBy(Offset(width * 0.2f, 0f)) }
@@ -90,7 +92,7 @@ class LibraryScreensTest : ScreenTest() {
     fun settings() {
         var state by mutableStateOf(library)
         show(GlassStyle(tint = 0f)) {
-            MainScreen(state, true, MainActions(update = { state = state.copy(settings = it(state.settings)) }), SETTINGS)
+            SettingsScreen(state, true, MainActions(update = { state = state.copy(settings = it(state.settings)) }), {})
         }
         shot("06_settings")
         compose.onNodeWithContentDescription("Glass").performTouchInput { click(Offset(width * 0.95f, centerY)) }
@@ -111,7 +113,7 @@ class LibraryScreensTest : ScreenTest() {
     fun emptyAndFailedStates() {
         var state by mutableStateOf(library.copy(favouriteIds = emptyList()))
         var retried = false
-        show { MainScreen(state, false, MainActions(retry = { retried = true }), FAVOURITES) }
+        show { MainScreen(state, MainActions(retry = { retried = true }), FAVOURITES) }
         shot("07_favourites_empty")
         state = LibraryState(CatalogState.Failed)
         settle()
@@ -177,7 +179,7 @@ class LibraryScreensTest : ScreenTest() {
 
     @Test
     fun solidFallback() {
-        show(GlassStyle(quality = GlassQuality.SOLID)) { MainScreen(library, false, MainActions()) }
+        show(GlassStyle(quality = GlassQuality.SOLID)) { MainScreen(library, MainActions()) }
         shot("14_home_solid")
     }
 
@@ -188,7 +190,7 @@ class LibraryScreensTest : ScreenTest() {
             FavouriteLook(1, "pines", null, true, SceneSpec(ClockSpec(styleId = "cracked", width = 0.88f))),
         )
         var opened: FavouriteLook? = null
-        show { MainScreen(library.copy(looks = looks), false, MainActions(openLook = { opened = it }), FAVOURITES) }
+        show { MainScreen(library.copy(looks = looks), MainActions(openLook = { opened = it }), FAVOURITES) }
         shot("16_favourite_looks")
         compose.onAllNodesWithContentDescription("with your clock", substring = true).onFirst().performClick()
         assertEquals(looks[0], opened)

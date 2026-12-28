@@ -76,6 +76,7 @@ class AppFlowTest {
         back()
         awaitDescription("Blue Hour")
         back()
+        compose.onNodeWithContentDescription("Home").performClick()
         awaitDescription("Settings")
         compose.onNodeWithContentDescription("Settings").performClick()
         awaitText("Appearance")

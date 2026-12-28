@@ -38,6 +38,7 @@ import com.the1ux.wallzy.common.Page
 import com.the1ux.wallzy.common.PageMotion
 import com.the1ux.wallzy.common.PageTransitions
 import com.the1ux.wallzy.common.WallpaperSetter
+import com.the1ux.wallzy.common.releaseClocks
 import com.the1ux.wallzy.common.wallpaperIsActive
 import com.the1ux.wallzy.detail.DetailRoute
 import com.the1ux.wallzy.detail.DetailViewModel
@@ -53,6 +54,7 @@ import com.the1ux.wallzy.main.LicencesScreen
 import com.the1ux.wallzy.main.MainActions
 import com.the1ux.wallzy.main.MainScreen
 import com.the1ux.wallzy.main.SearchScreen
+import com.the1ux.wallzy.main.SettingsScreen
 import com.the1ux.wallzy.paywall.PaywallScreen
 import com.the1ux.wallzy.studio.StudioRoute
 import com.the1ux.wallzy.studio.StudioViewModel
@@ -82,6 +84,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) releaseClocks()
+    }
 }
 
 @Composable
@@ -102,6 +109,7 @@ private fun WallzyNavigation(nav: NavHostController, state: LibraryState, librar
         },
         openSearch = { go("search") },
         openLook = { go("studio?look=${it.id}") },
+        openSettings = { go("settings") },
         openAutoChange = { go("auto") },
         openPaywall = { go("paywall") },
         openLicences = { go("licences") },
@@ -137,12 +145,13 @@ private fun WallzyNavigation(nav: NavHostController, state: LibraryState, librar
             },
         ) { entry -> Page(zoom, { nav.previousBackStackEntry?.id == entry.id }) { content(entry) } }
 
-        page("main") { MainScreen(state, wallpaperIsActive(), actions) }
+        page("main") { MainScreen(state, actions) }
         page("category/{name}") {
             CategoryScreen(it.arguments?.getString("name").orEmpty(), state, actions.openWallpaper, back)
         }
         page("search") { SearchScreen(state, actions.openWallpaper, back) }
         page("licences") { LicencesScreen(back) }
+        page("settings") { SettingsScreen(state, wallpaperIsActive(), actions, back) }
         page("auto") { AutoChangeRoute(back) }
         page(PAYWALL) { PaywallScreen(back) }
         page("$WALLPAPER/{${DetailViewModel.ARG_ID}}", zoom = true) {
