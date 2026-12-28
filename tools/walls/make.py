@@ -92,9 +92,9 @@ anime("moonlit-tree", "Moonlit", "tree night blue moon", "constellation", [0, 2,
 anime("water-gate", "Water Gate", "torii sea sunset red", "mirror", [1, 1, 0, 0], "2a2230 d83a2a ffd08a 3a3a8a ff9a6a ffc8a0")
 anime("night-gate", "Night Gate", "torii sea night blue", "mirror", [1, 2, 0, 0], "10142a b83a5a fff0c8 081040 3a4a9a 6a7ac8", seed=5, pro=True)
 anime("crimson-ronin", "Crimson Ronin", "samurai red moon katana", "katana-light", [2, 0, .4, 0], "140a12 c02a2a e83a2a 2a0a14 8a1a20 a03030")
-anime("pale-ronin", "Pale Ronin", "samurai white moon katana blue", "rimlight", [2, 2, .3, 0], "0a1020 c8d8f0 e8f0ff 06102a 2a4a7a 4a6a9a", seed=8)
-anime("sea-line", "Sea Line", "train sea summer blue", "widescreen", [3, 0, 0, 0], "2a4a6a e85a4a fff4d0 1a7ad8 b0e8ff ffffff")
-anime("evening-line", "Evening Line", "train sea sunset", "long-shadow", [3, 1, 0, 0], "3a2a4a e8604a ffd890 3a3a90 ff9a70 ffc0a0", seed=4)
+anime("pale-ronin", "Pale Ronin", "samurai moon katana blue", "katana-light", [2, 2, .3, 0], "0a1020 c8d8f0 7088b0 06102a 2a4a7a 4a6a9a", seed=8)
+anime("sea-line", "Sea Line", "train sea summer blue", "blockbuster", [3, 0, 0, 0], "2a4a6a e85a4a fff4d0 1a7ad8 b0e8ff ffffff")
+anime("evening-line", "Evening Line", "train sea sunset", "long-shadow", [3, 1, 0, 0], "3a2a4a e8604a ffd890 3a3a90 ff9a70 ffc0a0", seed=4, clockY=0.35)
 anime("five-roofs", "Five Roofs", "pagoda blossom mountains", "title-card", [4, 1, .6, 0], "3a2a3a f07a8a ffd890 6a5ab0 ffc0a8 ffd8d0")
 anime("winter-pagoda", "Winter Pagoda", "pagoda snow blue", "frost-line", [4, 2, .9, 0], "1a2a40 b8d0e8 ffe0a0 0a1840 5a80b8 a8c4e4", seed=7, pro=True)
 anime("way-home", "The Way Home", "sunset wires person", "horizon-line", [5, 1, 0, 0], "2a2a4a 6a5a5a ffc070 3a3a90 ff8a5a ff9a80")
@@ -186,8 +186,8 @@ pane("half-pal", "Half Pal", "robot teal", "hologram", "machine", [3, .25, .05, 
 pane("half-magma", "Half Magma", "planet lava fire", "embers", "space", [1, .47, 0, .7], [3, 2, 0, 0], "2a1a18 ff5a1a ffd27a 080306 1a0808 8a2a2a", (.05, 2, 0, 1), seed=6)
 pane("half-hero", "Half Hero", "hero mask blue", "split-glass", "helmet", [1, 2, 0, .3], [0, .3, 2, 0], "3a5a7a d0d8e4 8ae8ff 0a1626 1c3a5a 5a9ad8", (.055, 0, .0, 0))
 pane("half-void", "Half Void", "black hole space", "eclipse", "space", [0, .2, 1.3, 0], [], "ff7a5a 8a1a4a ffe6d0 040208 0c0614 6a2a6a", (.05, 1, -.04, 1), seed=5)
-pane("half-pagoda", "Half Pagoda", "pagoda pink", "split-glass", "anime", [4, 1, .5, 0], [], "3a2a3a f07a8a ffd890 6a5ab0 ffc0a8 ffd8d0", (.06, 0, .03, 1), seed=4, pro=True)
-pane("half-shell", "Half Shell", "shell cream", "chrome-title", "shape", [11, .15, .1, .15], [-.04, .92, 0, 0], "f0d0a0 a04a5a ffffff 14202e 3a5a70 d8a088", (.065, 2, .04, 0), pro=True)
+pane("half-pagoda", "Half Pagoda", "pagoda pink", "god-rays", "anime", [4, 1, .5, 0], [], "3a2a3a f07a8a ffd890 6a5ab0 ffc0a8 ffd8d0", (.06, 0, .03, 1), seed=4, pro=True)
+pane("half-shell", "Half Shell", "shell cream", "double-exposure", "shape", [11, .15, .1, .15], [-.04, .92, 0, 0], "f0d0a0 a04a5a ffffff 14202e 3a5a70 d8a088", (.065, 2, .04, 0), pro=True)
 
 
 def finish(wall, folder):
@@ -230,12 +230,32 @@ def finish(wall, folder):
     Image.fromarray(np.dstack([u8(colour), u8(alpha[..., 0])])).save(out / "subject.webp", quality=quality, method=5)
 
 
+def clock_height(id, layout):
+    """The highest place for the clock where the subject covers a good piece of it, but not too much."""
+    alpha = np.asarray(Image.open(DEMO / id / "subject.webp").convert("RGBA").resize((180, 390), Image.BOX))[..., 3] / 255
+    box = next(e["box"] for e in layout["elements"] if e["part"] == "TIME")
+    # The digits, in screen heights, around the clock's centre.
+    up = (layout["anchor"] - box[1]) * 0.88 * 1296 / 2808
+    down = (box[1] + box[3] - layout["anchor"]) * 0.88 * 1296 / 2808
+    best = None
+    for step in range(41):
+        y = 0.2 + step * 0.005
+        covered = alpha[int((y - up) * 390):int((y + down) * 390), 11:169].mean()
+        miss = abs(covered - 0.13) + abs(y - 0.25) * 0.12
+        if best is None or miss < best[0]:
+            best = (miss, y)
+    return round(best[1], 3)
+
+
 def write_catalog():
+    clock = DEMO.parent / "clock"
+    layouts = json.loads((clock / "layouts.json").read_text())
+    used = {s["id"]: layouts[s["layout"]] for s in json.loads((clock / "styles.json").read_text())}
     path = DEMO / "catalog.json"
     mine = {w["id"] for w in WALLS}
     kept = [w for w in json.loads(path.read_text()) if w["id"] not in mine]
     new = [dict(id=w["id"], name=w["name"], category=w["category"], tags=w["tags"], isPro=w.get("pro", False),
-                clockY=w.get("clockY", 0.25), clockStyle=w["clockStyle"]) for w in WALLS
+                clockY=w.get("clockY") or clock_height(w["id"], used[w["clockStyle"]]), clockStyle=w["clockStyle"]) for w in WALLS
            if (DEMO / w["id"] / "subject.webp").exists()]
     # The newest categories come first on Home.
     path.write_text("[\n" + ",\n".join("  " + json.dumps(w, ensure_ascii=False) for w in new + kept) + "\n]\n")

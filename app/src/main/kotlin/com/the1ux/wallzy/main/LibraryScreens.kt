@@ -106,7 +106,9 @@ fun SearchScreen(
     val results = remember(query, state.wallpapers) { state.wallpapers.search(query) }
     val suggestions = remember(state.wallpapers) {
         val tags = state.wallpapers.flatMap { it.tags }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-        state.wallpapers.map { it.category }.distinct() + tags.take(8).map { it.key.replaceFirstChar(Char::uppercase) }
+        val categories = state.wallpapers.map { it.category }.distinct()
+        // "Machine" next to "Machines" would only repeat it.
+        categories + tags.filter { tag -> categories.none { it.startsWith(tag.key, ignoreCase = true) } }.take(8).map { it.key.replaceFirstChar(Char::uppercase) }
     }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current

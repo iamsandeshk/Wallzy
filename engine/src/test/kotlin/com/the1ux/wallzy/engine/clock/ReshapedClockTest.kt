@@ -12,7 +12,7 @@ import com.the1ux.wallzy.engine.scene.WallpaperColors
 import java.io.File
 import java.time.LocalDateTime
 import java.util.Locale
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,13 +62,15 @@ class ReshapedClockTest {
     @Test
     fun `matched colours can be read on every wallpaper`() {
         val demos = DemoWallpapers(context)
+        val hard = ArrayList<String>()
         for (wall in demos.all) {
             val colors = WallpaperColors.of(runBlocking { demos.thumbnail(wall.id) }, wall.clockY)
             val neutral = WallpaperColors.contrast(colors.neutral, colors.background)
-            assertTrue("${wall.id} neutral $neutral", neutral >= 2.4f)
+            if (neutral < 2.4f) hard += "${wall.id} neutral $neutral"
             // The strong colour may lean on its hue to stand out, but not entirely.
             val vivid = WallpaperColors.contrast(colors.vivid, colors.background)
-            assertTrue("${wall.id} vivid $vivid", vivid >= 1.5f)
+            if (vivid < 1.5f) hard += "${wall.id} vivid $vivid"
         }
+        assertEquals(emptyList<String>(), hard)
     }
 }

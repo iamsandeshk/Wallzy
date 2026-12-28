@@ -65,9 +65,9 @@ class MotionTest {
 
     @Test
     fun pagesMoveAsOnePiece() {
-        await("First Light")
+        await("Event Horizon")
         Thread.sleep(500)
-        during("40_open", 80, 160, 300) { press("First Light") }
+        during("40_open", 80, 160, 300) { press("Event Horizon") }
         await("Add to favourites")
         Thread.sleep(500)
         during("41_studio", 80, 200) {

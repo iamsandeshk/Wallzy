@@ -1,6 +1,7 @@
 package com.the1ux.wallzy
 
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -60,11 +61,14 @@ class AppFlowTest {
         compose.onNodeWithContentDescription("Search").performClick()
         awaitText("Abstract")
         compose.onNodeWithText("Abstract").performClick()
-        awaitDescription("Terracotta")
+        compose.waitUntil(15_000) { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription("Terracotta"))
         back()
         awaitDescription("Categories")
         compose.onNodeWithContentDescription("Categories").performClick()
-        awaitText("City")
+        awaitDescription("Categories")
+        compose.waitUntil(15_000) { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("City"))
         compose.onNodeWithText("City").performClick()
         awaitDescription("Blue Hour")
         compose.onNodeWithContentDescription("Blue Hour").performClick()
@@ -89,8 +93,8 @@ class AppFlowTest {
     fun aStyleFromHomeOpensInStudio() {
         awaitDescription("Event Horizon")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Clock styles"))
-        compose.onNodeWithContentDescription("Slash").performClick()
+        compose.onNodeWithContentDescription("Blockbuster").performClick()
         awaitText("Set wallpaper")
-        compose.onNode(hasText("Slash").and(isSelected())).assertExists()
+        compose.onNode(hasText("Blockbuster").and(isSelected())).assertExists()
     }
 }

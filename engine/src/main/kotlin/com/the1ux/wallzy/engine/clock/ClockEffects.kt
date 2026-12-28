@@ -831,7 +831,7 @@ internal class EffectScope(val digits: List<Digit>, val area: RectF, val w: Floa
 
     /** Almost black, with only the edge that faces the light to be seen. */
     fun rimLight() = digits.forEach {
-        under += Piece(it.path, it.part, tone = -0.9f, alpha = 0.62f)
+        under += Piece(it.path, it.part, tone = -0.55f, alpha = 0.6f)
         pieces += Piece(it.path minus it.path.moved(w * 0.009f, w * 0.011f), it.part, tone = 0.2f, glow = w * 0.02f)
         pieces += Piece(it.path minus it.path.moved(-w * 0.004f, -w * 0.004f), it.part, Ink.OTHER, alpha = 0.7f)
     }
@@ -1033,7 +1033,7 @@ internal class EffectScope(val digits: List<Digit>, val area: RectF, val w: Floa
                 lines.addPath(polygon(points))
                 points.forEach { stars.addCircle(it.x, it.y, w * random.nextFloat().let { r -> 0.0035f + 0.0075f * r * r * r }, Path.Direction.CW) }
             } while (measure.nextContour())
-            under += Piece(digit.path, digit.part, alpha = 0.16f)
+            under += Piece(digit.path, digit.part, alpha = 0.32f)
             pieces += Piece(lines, digit.part, alpha = 0.75f, line = w * 0.003f)
             over += Piece(stars, digit.part, tone = 0.5f, glow = w * 0.02f)
         }
@@ -1054,8 +1054,8 @@ internal class EffectScope(val digits: List<Digit>, val area: RectF, val w: Floa
 
     fun hud() {
         for (digit in digits) {
-            under += Piece(digit.path, digit.part, alpha = 0.2f)
-            pieces += Piece(digit.path.inset(w * 0.003f), digit.part, line = w * 0.006f)
+            under += Piece(digit.path, digit.part, alpha = 0.34f)
+            pieces += Piece(digit.path.inset(w * 0.003f), digit.part, line = w * 0.008f)
         }
         val lines = Path()
         val m = w * 0.03f
