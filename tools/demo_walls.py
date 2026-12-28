@@ -317,7 +317,225 @@ def wave():
     save("wave", bg, col, a, 6)
 
 
+def pines():
+    bg = gradient((0, "0b1d33"), (0.45, "1f4f63"), (0.75, "6fa08f"), (1, "c9d8b0"))
+    bg += (stars(81, 700, 0.5) * np.clip(1 - YY / 1500, 0, 1))[..., None]
+    moon = disc(430, 760, 210, 2)
+    bg += glow(430, 760, 560)[..., None] * rgb("bfe3d0") * 0.22
+    bg = over(bg, rgb("f3f1dc") * (0.9 + 0.1 * noise(82, 8, 4))[..., None], moon)
+    bg = over(bg, rgb("3a6a72"), below(ridge(83, 1700, 260)))
+    r = np.random.default_rng(84)
+
+    def forest(trees):
+        def draw(d, s):
+            for cx, top, h, w in trees:
+                tiers = 11
+                for i in range(tiers):
+                    y0, y1 = top + h * i / tiers * 0.94, top + h * (i + 1.75) / tiers
+                    half = w * (0.12 + 0.88 * (i + 1) / tiers) / 2
+                    jag = [(cx - half + 2 * half * k / 8, y1 + (18 if k % 2 else -6)) for k in range(9)]
+                    d.polygon([(x * s, y * s) for x, y in [(cx, y0)] + jag[::-1]], fill=255)
+                d.rectangle([(cx - w * 0.03) * s, (top + h * 0.9) * s, (cx + w * 0.03) * s, H * s], fill=255)
+        return drawn(draw)
+
+    far = forest([(x, 1500 + r.random() * 260, 1000, 250) for x in range(-40, W + 90, 105)])
+    bg = over(bg, rgb("28545c"), far)
+    near = forest([(890, 560, 1950, 640), (330, 1130, 1500, 480), (1230, 1250, 1400, 460), (60, 1500, 1200, 400), (610, 1560, 1200, 400)])
+    mist = np.clip((YY - 1300) / 1500, 0, 1)[..., None]
+    col = rgb("0c2a30") + mist * (rgb("1d4a4a") - rgb("0c2a30"))
+    col = col * (0.86 + 0.28 * noise(85, 24, 4))[..., None]
+    ground = below(ridge(86, 2620, 90))
+    save("pines", bg, over(col, rgb("081d22"), ground), np.maximum(near, ground), 7)
+
+
+def city():
+    bg = gradient((0, "2a1b4e"), (0.4, "8a3f7d"), (0.62, "f0785f"), (0.8, "ffc27a"), (1, "ffd9a0"))
+    bg = over(bg, rgb("ffe7b0"), disc(420, 1500, 260, 2))
+    r = np.random.default_rng(91)
+    for c, lo, hi in (("a34f76", 1350, 1750), ("6d3568", 1500, 1900)):
+        x = 0
+        while x < W:
+            w = int(70 + r.random() * 120)
+            top = int(lo + r.random() * (hi - lo))
+            bg[top:, x:x + w] = rgb(c)
+            x += w
+    col = np.zeros((H, W, 3), np.float32)
+    a = np.zeros((H, W), np.float32)
+
+    def tower(x, w, top, base, lit, crown):
+        body = rgb(base) * (1.15 - 0.5 * (np.arange(w) / w))[None, :, None]
+        col[top:, x:x + w] = body
+        a[top:, x:x + w] = 1
+        cw, ch = 26, 40
+        for yy in range(top + 40, H - ch, ch):
+            for xx in range(x + 16, x + w - 24, cw):
+                on = r.random() < 0.42
+                col[yy:yy + 22, xx:xx + 14] = rgb(lit) * (0.7 + 0.3 * r.random()) if on else rgb(base) * 0.62
+        if crown == "spire":
+            for k, (cwid, y1) in enumerate(((0.7, 70), (0.42, 130), (0.18, 190))):
+                hw = int(w * cwid / 2)
+                col[top - y1:top, x + w // 2 - hw:x + w // 2 + hw] = rgb(base) * (1 - 0.1 * k)
+                a[top - y1:top, x + w // 2 - hw:x + w // 2 + hw] = 1
+            col[top - 430:top - 190, x + w // 2 - 4:x + w // 2 + 4] = rgb(base)
+            a[top - 430:top - 190, x + w // 2 - 4:x + w // 2 + 4] = 1
+        if crown == "slope":
+            for i in range(w):
+                y = int(top - 150 * i / w)
+                col[y:top, x + i] = rgb(base) * (1.15 - 0.5 * i / w)
+                a[y:top, x + i] = 1
+
+    tower(30, 270, 1500, "3b2357", "ffd27f", "slope")
+    tower(960, 300, 1260, "35204f", "ffcf8a", "slope")
+    tower(500, 330, 980, "2a1a45", "ffe2a6", "spire")
+    tower(250, 250, 1820, "21153a", "ffc56b", "")
+    tower(800, 260, 1960, "1d1233", "ffd58c", "")
+    tower(0, 210, 2140, "180f2c", "ffc97a", "")
+    tower(1080, 216, 2060, "180f2c", "ffc97a", "")
+    save("city", bg, col, a, 8)
+
+
+def flower():
+    bg = gradient((0, "ffe9ec"), (0.6, "f9c6d0"), (1, "e79bb0"))
+    bg += (noise(101, 2, 3)[..., None] - 0.5) * 0.05
+    cx, cy = 650, 1330
+    ang, dist = np.arctan2(YY - cy, XX - cx), np.hypot(XX - cx, YY - cy)
+    col = np.zeros((H, W, 3), np.float32)
+    a = np.zeros((H, W), np.float32)
+    x = np.clip((YY - cy) / (H - cy), 0, 1)
+    stem_x = cx + 60 * np.sin(x * 2.4)
+    stem = np.clip((27 - np.abs(XX - stem_x)) / 1.5, 0, 1) * (YY > cy)
+    col = over(col, rgb("3f7d58") * (0.75 + 0.5 * np.clip((stem_x - XX) / 54 + 0.5, 0, 1))[..., None], stem)
+    a = np.maximum(a, stem)
+    for lx, ly, rot, c in ((860, 2080, -0.62, "4c9168"), (470, 2310, 0.7 + np.pi, "3c7a56")):
+        u = (XX - lx) * np.cos(rot) + (YY - ly) * np.sin(rot)
+        v = -(XX - lx) * np.sin(rot) + (YY - ly) * np.cos(rot)
+        m = np.clip((95 * np.clip(1 - (u / 260) ** 2, 0, 1) - np.abs(v)) / 1.5, 0, 1)
+        shade = 0.8 + 0.3 * (v < 0) + 0.12 * np.sin(u / 14 + np.abs(v) / 8)
+        col, a = over(col, rgb(c) * shade[..., None], m), np.maximum(a, m)
+    for n, radius, off, c0, c1 in ((14, 600, 0, "c81f4f", "ff7d8f"), (12, 480, 0.2, "d92f5a", "ff97a0"), (10, 350, 0.05, "e8476a", "ffb3b3")):
+        k = np.pi / n
+        rel = (ang + off + k) % (2 * k) - k
+        width = np.abs(rel) / k
+        edge = radius * (0.72 + 0.28 * np.sqrt(np.clip(1 - width ** 2, 0, 1)))
+        m = np.clip((edge - dist) / 1.5, 0, 1)
+        shadow = np.exp(-np.clip(dist - edge, 0, None) / 28) * 0.35 * (dist > edge)
+        col *= (1 - shadow)[..., None]
+        t = np.clip(dist / radius, 0, 1)
+        body = rgb(c0) + (t ** 1.4)[..., None] * (rgb(c1) - rgb(c0))
+        body = body * (1.06 - 0.3 * width ** 3 + 0.03 * np.cos(rel * n * 9))[..., None]
+        col, a = over(col, body, m), np.maximum(a, m)
+    core = disc(cx, cy, 128, 2)
+    seeds = 0.5 + 0.5 * np.cos(dist / 6.2 + ang * 13) * np.cos(dist / 6.2 - ang * 21)
+    col = over(col, rgb("f2a72e") * (0.55 + 0.6 * seeds * (1 - dist / 300))[..., None], core)
+    save("flower", bg, col, a, 9)
+
+
+def orbs():
+    bg = gradient((0, "8f8be6"), (0.5, "a9b4f5"), (1, "7f95e6"))
+    bg += glow(1100, 500, 800)[..., None] * rgb("ff9fd0") * 0.12
+    col = np.zeros((H, W, 3), np.float32)
+    a = np.zeros((H, W), np.float32)
+    for cx, cy, r, c, d in ((320, 1230, 250, "8f7bff", "3b2bb0"), (980, 1080, 190, "ffb36b", "d4552b"),
+                            (900, 2130, 460, "6fd3ff", "1c5fd0"), (180, 2420, 380, "ff9ad0", "b5327f"), (690, 1500, 340, "ff7f8f", "b71f4a")):
+        dx, dy = (XX - cx) / r, (YY - cy) / r
+        q = np.clip(1 - dx ** 2 - dy ** 2, 0, 1)
+        nz = np.sqrt(q)
+        lit = np.clip(-0.5 * dx - 0.62 * dy + 0.6 * nz, 0, 1)
+        body = rgb(d) + lit[..., None] * (rgb(c) - rgb(d))
+        spec = np.clip(-0.42 * dx - 0.52 * dy + 0.745 * nz, 0, 1) ** 70
+        rim = (1 - nz) ** 4 * np.clip(0.6 * dx + 0.7 * dy, 0, 1)
+        body = body + spec[..., None] * 0.9 + rim[..., None] * rgb("dfe6ff") * 0.7
+        shadow = np.exp(-np.clip(np.hypot(XX - cx - 30, YY - cy - 60) - r, 0, None) / 70) * 0.35
+        col = col * (1 - shadow * (a > 0))[..., None]
+        m = disc(cx, cy, r)
+        col, a = over(col, body, m), np.maximum(a, m)
+    save("orbs", bg, col, a, 10)
+
+
+def sail():
+    bg = gradient((0, "14304f"), (0.35, "3f7d9c"), (0.58, "f6c79a"), (0.68, "ffe5bd"), (1, "ffe5bd"))
+    bg += glow(900, 1830, 700)[..., None] * rgb("ffb36b") * 0.4
+    bg = over(bg, rgb("fff3d8"), disc(900, 1790, 130, 2))
+    cl = np.clip((noise(111, 3, 5, 5) - 0.55) * 3, 0, 1)
+    bg = over(bg, rgb("ffd9c0"), cl * 0.55)
+    water = below(np.full(W, 1900.0), 2)
+    ripple = 0.5 + 0.5 * np.sin(YY / 6 + noise(112, 5, 4, 4) * 16)
+    path = np.exp(-((XX - 900) / (90 + (YY - 1900) * 0.35)) ** 2) * ripple
+    sea = rgb("2f6a86") + np.clip((YY - 1900) / 900, 0, 1)[..., None] * (rgb("123650") - rgb("2f6a86"))
+    bg = over(bg, sea + path[..., None] * rgb("ffc98f") * 0.6, water)
+
+    def poly(points):
+        return drawn(lambda d, s: d.polygon([(x * s, y * s) for x, y in points], fill=255))
+
+    def curve(p0, p1, bulge, n=30):
+        t = np.linspace(0, 1, n)
+        nx, ny = -(p1[1] - p0[1]), p1[0] - p0[0]
+        ln = np.hypot(nx, ny)
+        return [(p0[0] + (p1[0] - p0[0]) * u + nx / ln * bulge * np.sin(np.pi * u),
+                 p0[1] + (p1[1] - p0[1]) * u + ny / ln * bulge * np.sin(np.pi * u)) for u in t]
+
+    main = poly(curve((600, 720), (1010, 1880), -70) + curve((1010, 1880), (600, 1900), 14))
+    jib = poly(curve((575, 830), (240, 1870), 46) + curve((240, 1870), (565, 1890), -16))
+    mast = poly([(578, 660), (590, 660), (594, 2010), (574, 2010)])
+    hull = poly([(190, 1960), (1080, 1945), (985, 2110)] + [(960, 2125), (340, 2125)] + [(270, 2080)])
+    stripe = hull * np.clip(1 - np.abs(YY - 1990) / 12, 0, 1)
+    seams = 0.9 + 0.1 * np.clip(np.abs(((YY + (XX - 600) * 0.12) % 150) - 75) / 6, 0, 1)
+    col = np.zeros((H, W, 3), np.float32)
+    white = (rgb("fff7ea") * (0.72 + 0.32 * np.clip((XX - 600) / 420, 0, 1))[..., None]) * seams[..., None]
+    red = (rgb("ea5a4a") * (0.72 + 0.34 * np.clip((XX - 240) / 330, 0, 1))[..., None]) * seams[..., None]
+    a = np.zeros((H, W), np.float32)
+    for m, c in ((mast, rgb("5a3a2a")), (main, white), (jib, red), (hull, rgb("1d2f45")), (stripe, rgb("fff7ea"))):
+        col, a = over(col, c, m), np.maximum(a, m)
+    wave_line = 2095 + 10 * np.sin(np.arange(W) / 40) + 6 * np.sin(np.arange(W) / 17)
+    front = below(wave_line) * np.exp(-np.clip((np.abs(XX - 640) - 520) / 90, 0, None)) * np.clip((2230 - YY) / 90, 0, 1)
+    col, a = over(col, rgb("2b617c") + path[..., None] * 0.2, front), np.maximum(a, front)
+    save("sail", bg, col, a, 11)
+
+
+def arches():
+    bg = gradient((0, "f4e6d6"), (1, "e7cdb5"))
+    bg = over(bg, rgb("e98a5b"), disc(900, 800, 210, 2))
+    col = np.zeros((H, W, 3), np.float32)
+    a = np.zeros((H, W), np.float32)
+    for cx, top, half, c, seed in ((930, 1330, 420, "c9694b", 1), (330, 1010, 400, "2f5d62", 2), (760, 1820, 470, "e6b566", 3)):
+        cy = top + half
+        for i, k in enumerate((1.0, 0.78, 0.56, 0.34)):
+            r = half * k
+            m = np.where(YY < cy, disc(cx, cy, r), np.clip((r - np.abs(XX - cx)) / 1.5 + 0.5, 0, 1))
+            shade = 1.08 - 0.13 * i + 0.1 * np.clip((cx - XX) / half, -1, 1)
+            tex = 0.97 + 0.06 * noise(120 + seed, 60, 3)
+            sh = np.exp(-np.clip(np.hypot(XX - cx, np.minimum(YY - cy, 0)) - r, 0, None) / 40) * 0.25
+            col = col * (1 - sh * (a > 0))[..., None]
+            col, a = over(col, rgb(c) * (shade * tex)[..., None], m), np.maximum(a, m)
+    save("arches", bg, col, a, 12)
+
+
+def recolour(source, name, hue, sat=1.0, val=1.0):
+    """A second palette for an existing scene: turns the hue and scales saturation and brightness."""
+    out = ASSETS / name
+    out.mkdir(parents=True, exist_ok=True)
+    k = np.array([0.299, 0.587, 0.114], np.float32)
+    c, s = np.cos(np.deg2rad(hue)), np.sin(np.deg2rad(hue))
+    m = np.array([[.299 + .701 * c + .168 * s, .587 - .587 * c + .330 * s, .114 - .114 * c - .497 * s],
+                  [.299 - .299 * c - .328 * s, .587 + .413 * c + .035 * s, .114 - .114 * c + .292 * s],
+                  [.299 - .300 * c + 1.25 * s, .587 - .588 * c - 1.05 * s, .114 + .886 * c - .203 * s]], np.float32)
+    for part in ("background", "subject"):
+        im = Image.open(ASSETS / source / f"{part}.webp")
+        px = np.asarray(im.convert("RGBA"), np.float32) / 255
+        c3 = px[..., :3] @ m.T
+        grey = (c3 @ k)[..., None]
+        c3 = np.clip((grey + (c3 - grey) * sat) * val, 0, 1)
+        arr = np.dstack([c3, px[..., 3:]]) if part == "subject" else c3
+        Image.fromarray((arr * 255 + 0.5).astype(np.uint8)).save(out / f"{part}.webp", quality=86, method=5)
+
+
+SCENES = (peak, planet, balloon, cactus, lighthouse, wave, pines, city, flower, orbs, sail, arches)
+VARIANTS = (("planet", "planet-jade", 150, 0.9), ("wave", "wave-dusk", -50, 0.95), ("cactus", "cactus-night", 140, 0.7, 0.72),
+            ("city", "city-frost", 65, 0.8, 1.05), ("orbs", "orbs-citrus", 120, 1.0), ("flower", "flower-violet", 70, 0.85))
+
 if __name__ == "__main__":
     with ProcessPoolExecutor(3) as pool:
-        for job in [pool.submit(f) for f in (peak, planet, balloon, cactus, lighthouse, wave)]:
+        for job in [pool.submit(f) for f in SCENES]:
+            job.result()
+        for job in [pool.submit(recolour, *v) for v in VARIANTS]:
             job.result()

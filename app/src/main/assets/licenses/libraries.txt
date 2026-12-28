@@ -1,0 +1,10 @@
+Wallzy uses these open source libraries, all under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0):
+
+Backdrop and Shapes, by Kyant
+AndroidX, Jetpack Compose, Room, DataStore and Navigation, by The Android Open Source Project
+Kotlin, kotlinx.coroutines and kotlinx.serialization, by JetBrains
+Dagger and Hilt, by The Dagger Authors
+
+Subject cutouts use ML Kit by Google, under the ML Kit Terms of Service (https://developers.google.com/ml-kit/terms).
+
+Icons are from Lucide:

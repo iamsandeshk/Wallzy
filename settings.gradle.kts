@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Wallzy"
-include(":app", ":domain", ":data", ":engine")
+include(":app", ":domain", ":data", ":engine", ":glass")

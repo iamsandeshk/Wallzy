@@ -1,0 +1,225 @@
+The clock fonts below were trimmed to the characters a clock needs.
+
+Afacad: Copyright 2023 The Afacad Project Authors (https://github.com/Dicotype/Afacad)
+Albert Sans: Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans)
+Be Vietnam Pro: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro),
+DM Sans: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+Epilogue: Copyright 2020 The Epilogue Project Authors (https://github.com/Etcetera-Type-Co/Epilogue)
+Familjen Grotesk: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)
+Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+Funnel Display: Copyright 2024 The Funnel Project Authors (https://github.com/Dicotype/Funnel)
+Gabarito: Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
+Geologica: Copyright 2020 The Geologisk Project Authors (https://github.com/monokromskriftforlag/geologisk)
+Hanken Grotesk: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Host Grotesk: Copyright 2023 The Host Grotesk Project Authors (https://github.com/Element-Type/HostGrotesk)
+Instrument Sans: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+Jost: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
+Kumbh Sans: Copyright 2020 The KumbhSans Project Authors (https://github.com/xconsau/KumbhSans)
+Manrope: Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Montserrat: Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+Onest: Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)
+Outfit: Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+Plus Jakarta Sans: Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+Poppins: Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+Public Sans: Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
+Red Hat Display: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+Schibsted Grotesk: Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
+Sora: Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+Syne: Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)
+Unbounded: Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+Urbanist: Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
+Wix Madefor Display: Copyright 2023 The Wix Madefor Project Authors (https://github.com/wix/wixmadefor)
+Work Sans: Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+Baloo 2: ﻿Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+Coiny: Copyright 2015 Marcelo Magalhaes (marcelommp@gmail.com @marcelommp)
+Dongle: Copyright 2021 The Dongle Project Authors (https://github.com/yangheeryu/Dongle)
+DynaPuff: Copyright 2021 The DynaPuff Project Authors (https://github.com/googlefonts/dynapuff)
+Fredoka: Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Gluten: Copyright 2020 The Gluten Project Authors (https://github.com/Etcetera-Type-Co/Gluten)
+Grandstander: Copyright 2020 The Grandstander Project Authors (https://github.com/Etcetera-Type-Co/Grandstander)
+Itim: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com), Copyright (c) 2014, Pablo Impallari (www.impallari.com|impallari@gmail.com)
+Madimi One: Copyright 2023 The Madimi One Project Authors (https://github.com/TaVaTake/madimi)
+Mali: Copyright 2018 The Mali Project Authors (https://github.com/cadsondemak/Mali)
+Nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Sniglet: Copyright (c) 2008, Haley Fiege (haley@kingdomofawesome.com), Copyright (c) 2012, Brenda Gallo (gbrenda1987@gmail.com), Copyright (c) 2013, Pablo Impallari (www.impallari.com|impallari@gmail.com)
+Sour Gummy: Copyright 2018 The Sour Gummy Project Authors (https://github.com/eifetx/Sour-Gummy-Fonts)
+Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+Antonio: Copyright 2013 The Antonio Project Authors (https://github.com/googlefonts/antonioFont)
+Archivo Narrow: Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)
+Barlow Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Bebas Neue: Copyright © 2010 by Dharma Type.
+Big Shoulders Display: Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+Fjalla One: Copyright 2012 The Fjalla One Project Authors (https://github.com/SorkinType/FjallaOne)
+Khand: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+League Gothic: Copyright 2010 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)
+Oswald: Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+Roboto Condensed: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+Saira: Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira)
+Smooch Sans: Copyright 2016 The Smooch Sans Project Authors (https://github.com/googlefonts/smooch-sans)
+Sofia Sans Extra Condensed: Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
+Staatliches: Copyright 2018 The Staatliches Authors (https://github.com/googlefonts/staatliches)
+Teko: Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
+Alegreya: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+Bodoni Moda: Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+Chonburi: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com)
+Cinzel: Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Cormorant Garamond: Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+EB Garamond: Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+Fraunces: Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+Gloock: Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+Gupter: Copyright 2019 The Gupter Project Authors (https://github.com/octaviopardo/GUPTER)
+Instrument Serif: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+Literata: Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
+Newsreader: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+Playfair: Copyright 2005 The Playfair Project Authors (https://github.com/googlefonts/Playfair)
+Prata: Copyright 2011 The Prata Project Authors (https://github.com/cyrealtype/Prata)
+Rozha One: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+Shrikhand: Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+Spectral: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
+Vollkorn: Copyright 2017 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface)
+Young Serif: Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)
+Zilla Slab: Copyright 2017, The Mozilla Foundation
+Azeret Mono: Copyright 2021 The Azeret Project Authors (https://github.com/displaay/azeret)
+B612 Mono: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
+DM Mono: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+Doto: Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
+Handjet: Copyright 2018 The Handjet Project Authors (https://github.com/rosettatype/Handjet/)
+Jersey 10: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Major Mono Display: Copyright 2018 The Major Mono Project Authors (https://github.com/googlefonts/majormono)
+Martian Mono: Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono)
+Red Hat Mono: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+Roboto Mono: Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)
+Space Mono: Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+VT323: Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
+Xanh Mono: Copyright 2020 The XanhMono Project Authors (https://github.com/yellow-type-foundry/xanhmono).
+Bangers: Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Big Shoulders Stencil: Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+Black Ops One: Copyright 2022 The Black-Ops Project Authors (https://github.com/googlefonts/googlefonts-project-template)
+Bungee: Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Bungee Inline: Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Bytesized: Copyright 2024 The Bytesized Project Authors (https://github.com/balt-dev/bytesized-gf)
+Climate Crisis: Copyright 2020 The Climate Crisis Project Authors (https://github.com/dancoull/ClimateCrisis)
+Dela Gothic One: Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
+Gruppo: Copyright 2010 The Gruppo Project Authors (https://github.com/googlefonts/GruppoFont)
+Kumar One: Copyright (c) 2015 Indian Type Foundry (info@indiantypefoundry.com)
+Megrim: Copyright (c) 2009, 2010, 2011 Daniel Johnson (<il.basso.buffo@gmail.com>).
+Michroma: Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
+Oi: Copyright 2019 The Oi! Project Authors (https://github.com/kosbarts/Oi)
+Pixelify Sans: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
+Poiret One: Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone)
+Rubik Bubbles: Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Glitch: Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Mono One: Copyright 2015 The Rubik Project Authors (mail@hubertfischer.com)
+Rubik Wet Paint: Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Sarpanch: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+Silkscreen: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+Tilt Neon: Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)
+Tilt Prism: Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)
+Tourney: Copyright 2020 The Tourney Project Authors (https://github.com/Etcetera-Type-Co/Tourney)
+Turret Road: Copyright 2018 The Turret Road Project Authors (https://github.com/noponies/turret-road)
+Zen Dots: Copyright 2021 The Dots Project Authors (https://github.com/googlefonts/zen-dots)
+Amatic SC: Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC)
+Caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+Great Vibes: Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+Indie Flower: Copyright 2010 The Indie Flower Authors (kimberlygeswein.com),
+Kalam: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+Pacifico: Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Patrick Hand: Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+Playpen Sans: Copyright 2023 The Playpen Sans Project Authors (https://github.com/TypeTogether/Playpen-Sans)
+Reenie Beanie: Copyright (c) 2010, James Grieshaber (james@typeco.com)
+Shadows Into Light: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

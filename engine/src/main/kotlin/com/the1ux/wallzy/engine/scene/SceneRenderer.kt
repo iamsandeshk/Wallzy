@@ -3,12 +3,16 @@ package com.the1ux.wallzy.engine.scene
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Typeface
 import com.the1ux.wallzy.domain.ClockSpec
+import com.the1ux.wallzy.domain.ClockVisibility
 import com.the1ux.wallzy.domain.SceneSpec
+import com.the1ux.wallzy.engine.clock.ClockAssets
+import com.the1ux.wallzy.engine.clock.ClockFace
+import com.the1ux.wallzy.engine.clock.ClockFaceBuilder
+import com.the1ux.wallzy.engine.clock.ClockMoment
+import kotlin.math.min
 
 /** The two image layers of a wallpaper. [subject] is null when there is nothing to put in front. */
 class SceneLayers(val background: Bitmap, val subject: Bitmap?)
@@ -22,8 +26,9 @@ class SceneLayers(val background: Bitmap, val subject: Bitmap?)
 class SceneRenderer(context: Context) {
     private val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val matrix = Matrix()
-    private val timePaint = textPaint(context, weight = 700)
-    private val datePaint = textPaint(context, weight = 600)
+    private val clockPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val builder = ClockFaceBuilder(ClockAssets.get(context))
+    private var cached: Pair<FaceKey, ClockFace>? = null
 
     fun draw(
         canvas: Canvas,
@@ -31,7 +36,7 @@ class SceneRenderer(context: Context) {
         height: Int,
         layers: SceneLayers,
         scene: SceneSpec,
-        text: ClockText,
+        moment: ClockMoment,
         tiltX: Float = 0f,
         tiltY: Float = 0f,
         clockAlpha: Float = 1f,
@@ -43,12 +48,26 @@ class SceneRenderer(context: Context) {
         val depth = scene.depth && layers.subject != null
 
         drawImage(canvas, layers.background, t, -dx, -dy)
+        if (clockAlpha <= 0f) {
+            layers.subject?.let {
+                if (depth) drawImage(canvas, it, t, dx * SUBJECT_TRAVEL, dy * SUBJECT_TRAVEL) else drawImage(canvas, it, t, -dx, -dy)
+            }
+            return
+        }
+        val face = face(scene.clock, moment, width, height)
+        fun at(direction: Float) = Offset(
+            scene.clock.centerX * width - face.anchorX + dx * CLOCK_TRAVEL * direction,
+            scene.clock.centerY * height - face.anchorY + dy * CLOCK_TRAVEL * direction,
+        )
         if (depth) {
-            drawClock(canvas, width, height, scene.clock, text, -dx * CLOCK_TRAVEL, -dy * CLOCK_TRAVEL, clockAlpha)
+            drawClock(canvas, face.behind, at(-1f), clockAlpha)
             drawImage(canvas, layers.subject, t, dx * SUBJECT_TRAVEL, dy * SUBJECT_TRAVEL)
+            // Both halves move together, or the time would come apart as the phone tilts.
+            drawClock(canvas, face.front, at(-1f), clockAlpha)
         } else {
             layers.subject?.let { drawImage(canvas, it, t, -dx, -dy) }
-            drawClock(canvas, width, height, scene.clock, text, dx * CLOCK_TRAVEL, dy * CLOCK_TRAVEL, clockAlpha)
+            drawClock(canvas, face.behind, at(1f), clockAlpha)
+            drawClock(canvas, face.front, at(1f), clockAlpha)
         }
     }
 
@@ -58,51 +77,26 @@ class SceneRenderer(context: Context) {
         canvas.drawBitmap(bitmap, matrix, imagePaint)
     }
 
-    private fun drawClock(
-        canvas: Canvas,
-        width: Int,
-        height: Int,
-        clock: ClockSpec,
-        text: ClockText,
-        dx: Float,
-        dy: Float,
-        alpha: Float,
-    ) {
-        if (alpha <= 0f) return
-        // Sized from a fixed string so the clock does not change size as the digits do.
-        timePaint.textSize = 100f
-        timePaint.textSize = 100f * clock.width * width / timePaint.measureText(REFERENCE_TIME)
-        datePaint.textSize = timePaint.textSize * DATE_SCALE
-        style(timePaint, clock.color, alpha)
-        style(datePaint, clock.color, alpha)
-
-        val x = clock.centerX * width + dx
-        val capHeight = timePaint.textSize * CAP_HEIGHT
-        val baseline = clock.centerY * height + capHeight / 2f + dy
-        canvas.drawText(text.time, x, baseline, timePaint)
-        canvas.drawText(text.date, x, baseline - capHeight - datePaint.textSize * 0.75f, datePaint)
+    private fun drawClock(canvas: Canvas, bitmap: Bitmap?, at: Offset, alpha: Float) {
+        if (bitmap == null || alpha <= 0f) return
+        clockPaint.alpha = (255 * alpha).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(bitmap, at.x, at.y, clockPaint)
     }
 
-    private fun style(paint: Paint, color: Int, alpha: Float) {
-        paint.color = color
-        paint.alpha = (Color.alpha(color) * alpha).toInt().coerceIn(0, 255)
-        paint.setShadowLayer(paint.textSize * 0.12f, 0f, paint.textSize * 0.02f, Color.argb((56 * alpha).toInt(), 0, 0, 0))
+    private fun face(spec: ClockSpec, moment: ClockMoment, width: Int, height: Int): ClockFace {
+        // Moving the clock does not change how it is drawn.
+        val look = spec.copy(centerX = 0f, centerY = 0f, visibility = ClockVisibility.BOTH)
+        val key = FaceKey(look, moment, (spec.width * min(width, height)).toInt())
+        cached?.let { (cachedKey, face) -> if (cachedKey == key) return face }
+        return builder.build(spec, moment, key.width).also { cached = key to it }
     }
 
-    private fun textPaint(context: Context, weight: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        fontFeatureSettings = "'tnum'"
-        typeface = Typeface.Builder(context.assets, INTER_ASSET)
-            .setFontVariationSettings("'wght' $weight, 'opsz' 32")
-            .build()
-    }
+    private data class FaceKey(val spec: ClockSpec, val moment: ClockMoment, val width: Int)
 
-    companion object {
-        const val INTER_ASSET = "fonts/Inter.ttf"
-        private const val REFERENCE_TIME = "00:00"
-        private const val CAP_HEIGHT = 0.727f
-        private const val DATE_SCALE = 0.17f
-        private const val CLOCK_TRAVEL = 0.35f
-        private const val SUBJECT_TRAVEL = 0.4f
+    private class Offset(val x: Float, val y: Float)
+
+    private companion object {
+        const val CLOCK_TRAVEL = 0.35f
+        const val SUBJECT_TRAVEL = 0.4f
     }
 }

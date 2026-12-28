@@ -1,0 +1,20 @@
+[
+  {"id": "peak", "name": "First Light", "category": "Nature", "tags": ["mountain", "snow", "sunrise", "blue"], "isPro": false, "clockY": 0.27},
+  {"id": "planet", "name": "Ringed World", "category": "Space", "tags": ["saturn", "stars", "purple"], "isPro": false, "clockY": 0.26},
+  {"id": "balloon", "name": "Drift", "category": "Sky", "tags": ["hot", "air", "balloon", "clouds", "colourful"], "isPro": false, "clockY": 0.2},
+  {"id": "cactus", "name": "Long Noon", "category": "Nature", "tags": ["desert", "sun", "orange"], "isPro": false, "clockY": 0.28},
+  {"id": "lighthouse", "name": "Night Watch", "category": "Ocean", "tags": ["sea", "stars", "beam", "night"], "isPro": false, "clockY": 0.24},
+  {"id": "wave", "name": "Swell", "category": "Ocean", "tags": ["waves", "sun", "teal", "pink"], "isPro": false, "clockY": 0.3},
+  {"id": "pines", "name": "Quiet Pines", "category": "Nature", "tags": ["forest", "moon", "night", "green"], "isPro": false, "clockY": 0.24},
+  {"id": "city", "name": "Rush Hour", "category": "City", "tags": ["skyscraper", "skyline", "sunset", "purple"], "isPro": false, "clockY": 0.27},
+  {"id": "flower", "name": "Full Bloom", "category": "Nature", "tags": ["flower", "petals", "pink"], "isPro": false, "clockY": 0.24, "clockColor": "FFB8325A"},
+  {"id": "orbs", "name": "Soft Orbs", "category": "Abstract", "tags": ["spheres", "balls", "pastel", "3d"], "isPro": false, "clockY": 0.32},
+  {"id": "sail", "name": "Homeward", "category": "Ocean", "tags": ["sailboat", "sunset", "sea"], "isPro": true, "clockY": 0.28},
+  {"id": "arches", "name": "Terracotta", "category": "Abstract", "tags": ["arches", "shapes", "warm", "minimal"], "isPro": true, "clockY": 0.33, "clockColor": "FF1F4A4C"},
+  {"id": "planet-jade", "name": "Cold Giant", "category": "Space", "tags": ["saturn", "stars", "green", "blue"], "isPro": true, "clockY": 0.26},
+  {"id": "wave-dusk", "name": "Evening Tide", "category": "Ocean", "tags": ["waves", "sunset", "blue", "gold"], "isPro": false, "clockY": 0.3},
+  {"id": "cactus-night", "name": "Blue Desert", "category": "Nature", "tags": ["desert", "moon", "night"], "isPro": false, "clockY": 0.28},
+  {"id": "city-frost", "name": "Blue Hour", "category": "City", "tags": ["skyscraper", "skyline", "blue", "night"], "isPro": true, "clockY": 0.27},
+  {"id": "orbs-citrus", "name": "Fresh Orbs", "category": "Abstract", "tags": ["spheres", "balls", "blue", "green", "3d"], "isPro": false, "clockY": 0.32},
+  {"id": "flower-violet", "name": "Ultraviolet", "category": "Nature", "tags": ["flower", "petals", "purple"], "isPro": true, "clockY": 0.24, "clockColor": "FF5B32B8"}
+]

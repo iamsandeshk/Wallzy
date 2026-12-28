@@ -17,8 +17,8 @@ android {
         applicationId = "com.the1ux.wallzy"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -44,11 +44,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     testOptions.unitTests {
         isIncludeAndroidResources = true
         // Screen tests also save what they rendered to app/build/screens for review.
-        all { it.systemProperty("roborazzi.test.record", "true") }
+        all {
+            it.systemProperty("roborazzi.test.record", "true")
+            // Draws through the real RenderNode pipeline, which glass effects need.
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            it.maxHeapSize = "2g"
+            it.maxParallelForks = 2
+        }
     }
 }
 
@@ -56,6 +65,7 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":data"))
     implementation(project(":engine"))
+    implementation(project(":glass"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)

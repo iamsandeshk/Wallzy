@@ -26,7 +26,7 @@ import com.the1ux.wallzy.domain.isVisibleOn
 import com.the1ux.wallzy.domain.resolveSurface
 import com.the1ux.wallzy.engine.image.DemoWallpapers
 import com.the1ux.wallzy.engine.image.LayerStore
-import com.the1ux.wallzy.engine.scene.ClockText
+import com.the1ux.wallzy.engine.clock.ClockMoment
 import com.the1ux.wallzy.engine.scene.SceneLayers
 import com.the1ux.wallzy.engine.scene.SceneRenderer
 import com.the1ux.wallzy.engine.scene.TiltFilter
@@ -71,7 +71,7 @@ class DepthWallpaperService : WallpaperService() {
         private lateinit var tiltSensor: TiltSensor
         private var layers: SceneLayers? = null
         private var scene = SceneSpec()
-        private var text = ClockText("", "")
+        private var moment: ClockMoment? = null
         private var clockAlpha = 1f
         private var clockTarget = 1f
         private var visible = false
@@ -92,10 +92,10 @@ class DepthWallpaperService : WallpaperService() {
 
         private val minuteTick = object : Runnable {
             override fun run() {
-                text = ClockText.now(this@DepthWallpaperService)
+                moment = ClockMoment.now(this@DepthWallpaperService)
                 requestFrame()
                 render.removeCallbacks(this)
-                render.postDelayed(this, ClockText.millisToNextMinute(System.currentTimeMillis()))
+                render.postDelayed(this, ClockMoment.millisToNextMinute(System.currentTimeMillis()))
             }
         }
 
@@ -245,12 +245,13 @@ class DepthWallpaperService : WallpaperService() {
 
         private fun drawFrame() {
             val current = layers ?: return
+            val now = moment ?: return
             synchronized(surfaceLock) {
                 if (!surfaceReady || width == 0 || height == 0) return
                 try {
                     val canvas = surfaceHolder.surface.lockHardwareCanvas()
                     try {
-                        renderer.draw(canvas, width, height, current, scene, text, tilt.x, tilt.y, clockAlpha)
+                        renderer.draw(canvas, width, height, current, scene, now, tilt.x, tilt.y, clockAlpha)
                     } finally {
                         surfaceHolder.surface.unlockCanvasAndPost(canvas)
                     }

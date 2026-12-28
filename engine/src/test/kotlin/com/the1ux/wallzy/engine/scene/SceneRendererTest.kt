@@ -5,20 +5,21 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.the1ux.wallzy.domain.SceneSpec
 import com.the1ux.wallzy.domain.ClockSpec
+import com.the1ux.wallzy.engine.clock.ClockMoment
 import com.the1ux.wallzy.engine.image.DemoWallpapers
 import com.the1ux.wallzy.engine.image.LayerBuilder
 import com.the1ux.wallzy.engine.image.LayerStore
 import com.the1ux.wallzy.engine.image.maskFromAlpha
 import com.the1ux.wallzy.engine.mask.Mask
 import java.io.File
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,12 +33,11 @@ import org.robolectric.annotation.GraphicsMode
 class SceneRendererTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val renderer = SceneRenderer(context)
-    private val moment = ZonedDateTime.of(2026, 1, 5, 9, 41, 0, 0, ZoneId.of("UTC"))
-    private val text = ClockText("09:41", "Monday, 5 January")
+    private val moment = ClockMoment(LocalDateTime.of(2026, 1, 5, 9, 41), true, Locale.UK)
 
     private fun render(layers: SceneLayers, scene: SceneSpec, tiltX: Float = 0f, name: String? = null, alpha: Float = 1f): Bitmap {
         val out = Bitmap.createBitmap(540, 1200, Bitmap.Config.ARGB_8888)
-        renderer.draw(Canvas(out), 540, 1200, layers, scene, text, tiltX, 0f, alpha)
+        renderer.draw(Canvas(out), 540, 1200, layers, scene, moment, tiltX, 0f, alpha)
         name?.let {
             val file = File("build/renders/$it.png").apply { parentFile!!.mkdirs() }
             file.outputStream().use { s -> out.compress(Bitmap.CompressFormat.PNG, 100, s) }
@@ -61,6 +61,10 @@ class SceneRendererTest {
         assertEquals(0, white(deep))
         assertNotEquals(0, white(flat))
         assertEquals(0, white(render(blockLayers(), SceneSpec(depth = false), alpha = 0f)))
+
+        val hoursOnly = white(render(blockLayers(), SceneSpec(ClockSpec(hoursInFront = true))))
+        val both = white(render(blockLayers(), SceneSpec(ClockSpec(hoursInFront = true, minutesInFront = true))))
+        assertTrue(hoursOnly in 1 until both)
     }
 
     @Test
@@ -91,19 +95,12 @@ class SceneRendererTest {
     }
 
     @Test
-    fun `clock text follows 12 and 24 hour settings`() {
-        val evening = moment.withHour(21)
-        assertEquals("21:41", ClockText.at(evening, true, Locale.UK).time)
-        assertEquals("9:41", ClockText.at(evening, false, Locale.UK).time)
-    }
-
-    @Test
     fun `demo wallpapers render`() = runBlocking {
         val demos = DemoWallpapers(context)
         for (demo in demos.all) {
             val layers = demos.layers(demo.id)
             assertEquals(layers.background.width, layers.subject!!.width)
-            render(layers, SceneSpec(ClockSpec(centerY = demo.clockCenterY)), name = demo.id)
+            render(layers, SceneSpec(ClockSpec(centerY = demo.clockY)), name = demo.id)
         }
         // The automatic path on the same picture, at full tilt, where a bad fill would show.
         val layers = demos.layers("balloon")

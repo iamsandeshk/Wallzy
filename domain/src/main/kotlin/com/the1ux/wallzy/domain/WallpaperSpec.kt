@@ -6,16 +6,34 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ClockVisibility { HOME, LOCK, BOTH, HIDDEN }
 
-/** Position and size are fractions of the screen, so a spec looks the same on any display. */
+/**
+ * Position and size are fractions of the screen, so a spec looks the same on any display.
+ * Null means "whatever the style uses".
+ */
 @Serializable
 data class ClockSpec(
+    val styleId: String = DEFAULT_STYLE,
     val centerX: Float = 0.5f,
     val centerY: Float = 0.26f,
-    /** Clock text width as a fraction of the screen width. */
+    /** Clock width as a fraction of the screen width. */
     val width: Float = 0.78f,
-    val color: Int = 0xFFFFFFFF.toInt(),
+    /** Stretches the face vertically; 1 is the style's own proportions. */
+    val height: Float = 1f,
+    val fontId: String? = null,
+    val weight: Int? = null,
+    val color: Int? = null,
+    val accent: Int? = null,
+    /** Extra letter spacing, in ems. */
+    val spacing: Float = 0f,
+    val showDate: Boolean = true,
+    val hoursInFront: Boolean = false,
+    val minutesInFront: Boolean = false,
     val visibility: ClockVisibility = ClockVisibility.HOME,
-)
+) {
+    companion object {
+        const val DEFAULT_STYLE = "wallzy"
+    }
+}
 
 @Serializable
 data class TiltSpec(

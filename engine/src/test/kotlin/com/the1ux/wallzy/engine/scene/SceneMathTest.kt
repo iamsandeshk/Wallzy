@@ -1,5 +1,6 @@
 package com.the1ux.wallzy.engine.scene
 
+import com.the1ux.wallzy.engine.clock.ClockMoment
 import com.the1ux.wallzy.engine.mask.Mask
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -66,7 +67,7 @@ class SceneMathTest {
 
     @Test
     fun `next minute is never zero away`() {
-        assertEquals(60_000L, ClockText.millisToNextMinute(120_000L))
-        assertEquals(1L, ClockText.millisToNextMinute(119_999L))
+        assertEquals(60_000L, ClockMoment.millisToNextMinute(120_000L))
+        assertEquals(1L, ClockMoment.millisToNextMinute(119_999L))
     }
 }
