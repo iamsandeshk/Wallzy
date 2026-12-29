@@ -13,8 +13,11 @@ import com.the1ux.wallzy.domain.ClockPreset
 import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.domain.ClockVisibility
 import com.the1ux.wallzy.domain.Entitlements
+import com.the1ux.wallzy.domain.FavouriteLook
 import com.the1ux.wallzy.domain.FavouritesRepository
+import com.the1ux.wallzy.domain.LooksRepository
 import com.the1ux.wallzy.domain.PresetRepository
+import com.the1ux.wallzy.domain.SceneSpec
 import com.the1ux.wallzy.domain.SettingsRepository
 import java.io.IOException
 import javax.inject.Inject
@@ -30,6 +33,30 @@ class RoomFavouritesRepository @Inject constructor(private val dao: FavouriteDao
     override val ids: Flow<List<String>> = dao.ids()
 
     override suspend fun toggle(id: String) = dao.toggle(id, System.currentTimeMillis())
+}
+
+class RoomLooksRepository @Inject constructor(private val dao: LookDao) : LooksRepository {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override val looks: Flow<List<FavouriteLook>> = dao.all().map { list ->
+        list.mapNotNull { entity ->
+            try {
+                val scene = json.decodeFromString(SceneSpec.serializer(), entity.scene)
+                FavouriteLook(entity.id, entity.wallpaperId, entity.layersId, entity.hasSubject, scene)
+            } catch (_: SerializationException) {
+                null // Written by a newer version of the app.
+            }
+        }
+    }
+
+    override suspend fun add(look: FavouriteLook): Long = dao.insert(
+        LookEntity(
+            wallpaperId = look.wallpaperId, layersId = look.layersId, hasSubject = look.hasSubject,
+            scene = json.encodeToString(SceneSpec.serializer(), look.scene),
+        ),
+    )
+
+    override suspend fun remove(id: Long) = dao.delete(id)
 }
 
 class RoomPresetRepository @Inject constructor(private val dao: PresetDao) : PresetRepository {

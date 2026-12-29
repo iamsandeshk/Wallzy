@@ -10,10 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.the1ux.wallzy.R
-import com.the1ux.wallzy.domain.AppliedWallpaper
 import com.the1ux.wallzy.domain.SceneSpec
-import com.the1ux.wallzy.domain.WallpaperRepository
-import com.the1ux.wallzy.engine.image.LayerStore
+import com.the1ux.wallzy.engine.image.WallpaperApplier
 import com.the1ux.wallzy.engine.scene.SceneLayers
 import java.io.IOException
 import javax.inject.Inject
@@ -28,13 +26,10 @@ sealed interface ApplyResult {
 }
 
 class ApplyWallpaper @Inject constructor(
-    private val store: LayerStore,
-    private val repository: WallpaperRepository,
+    private val applier: WallpaperApplier,
 ) {
     suspend operator fun invoke(layers: SceneLayers, scene: SceneSpec, chooseScreens: Boolean): ApplyResult = try {
-        val id = store.save(layers)
-        repository.setApplied(AppliedWallpaper(id, layers.subject != null, scene))
-        store.deleteAllExcept(id)
+        applier.apply(layers, scene)
         ApplyResult.Saved(chooseScreens)
     } catch (_: IOException) {
         ApplyResult.Failed

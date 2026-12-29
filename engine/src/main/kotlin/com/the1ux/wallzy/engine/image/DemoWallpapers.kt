@@ -9,6 +9,7 @@ import com.the1ux.wallzy.domain.Wallpaper
 import com.the1ux.wallzy.domain.WallpaperCatalog
 import com.the1ux.wallzy.engine.scene.SceneLayers
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.lang.ref.SoftReference
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,9 @@ interface WallpaperImages {
     /** @throws java.io.IOException when the picture cannot be loaded. */
     suspend fun layers(id: String): SceneLayers
 
+    /** The small version, if it is already in memory. */
+    fun cachedThumbnail(id: String): SceneLayers?
+
     /** Both layers at about a third of full size. */
     suspend fun thumbnail(id: String): SceneLayers
 }
@@ -33,9 +37,11 @@ class DemoWallpapers @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : WallpaperCatalog, WallpaperImages {
     private val thumbnails = object : LruCache<String, SceneLayers>(48 * 1024) {
-        override fun sizeOf(key: String, value: SceneLayers) =
-            (value.background.byteCount + (value.subject?.byteCount ?: 0)) / 1024
+        override fun sizeOf(key: String, value: SceneLayers) = value.kilobytes
     }
+
+    /** Opening Studio from a wallpaper needs the picture that is already on screen. */
+    @Volatile private var recent: Pair<String, SoftReference<SceneLayers>>? = null
 
     val all: List<Wallpaper> by lazy {
         val text = context.assets.open("demo/catalog.json").bufferedReader().use { it.readText() }
@@ -47,7 +53,12 @@ class DemoWallpapers @Inject constructor(
 
     override suspend fun refresh() = Unit
 
-    override suspend fun layers(id: String): SceneLayers = load(id, sample = 1)
+    override suspend fun layers(id: String): SceneLayers {
+        recent?.let { (key, layers) -> if (key == id) layers.get()?.let { return it } }
+        return load(id, sample = 1).also { recent = id to SoftReference(it) }
+    }
+
+    override fun cachedThumbnail(id: String): SceneLayers? = thumbnails.get(id)
 
     override suspend fun thumbnail(id: String): SceneLayers =
         thumbnails.get(id) ?: load(id, sample = 3).also { thumbnails.put(id, it) }
@@ -59,6 +70,6 @@ class DemoWallpapers @Inject constructor(
     private fun decode(path: String, sample: Int): Bitmap {
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = context.assets.open("demo/$path").use { BitmapFactory.decodeStream(it, null, options) }
-        return checkNotNull(bitmap) { "Bundled image demo/$path is broken" }
+        return checkNotNull(bitmap) { "Bundled image demo/$path is broken" }.apply { prepareToDraw() }
     }
 }

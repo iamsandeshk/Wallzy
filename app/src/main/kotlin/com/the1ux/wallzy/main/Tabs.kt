@@ -14,16 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,16 +45,21 @@ import com.the1ux.wallzy.BuildConfig
 import com.the1ux.wallzy.R
 import com.the1ux.wallzy.common.Card
 import com.the1ux.wallzy.common.ClockThumb
+import com.the1ux.wallzy.common.CollapsingTitle
+import com.the1ux.wallzy.common.LookThumb
 import com.the1ux.wallzy.common.Notice
 import com.the1ux.wallzy.common.ScreenTitle
+import com.the1ux.wallzy.common.TitleScroll
 import com.the1ux.wallzy.common.WallpaperCard
-import com.the1ux.wallzy.common.WallpaperGrid
 import com.the1ux.wallzy.common.WallpaperThumb
 import com.the1ux.wallzy.common.currentMoment
+import com.the1ux.wallzy.common.forTitle
+import com.the1ux.wallzy.common.screenPadding
 import com.the1ux.wallzy.domain.ClockSpec
 import com.the1ux.wallzy.domain.ClockVisibility
 import com.the1ux.wallzy.domain.byCategory
 import com.the1ux.wallzy.engine.clock.ClockAssets
+import com.the1ux.wallzy.glass.GlassScaffold
 import com.the1ux.wallzy.glass.Icon
 import com.the1ux.wallzy.glass.Label
 import com.the1ux.wallzy.glass.Lucide
@@ -60,25 +70,29 @@ import com.the1ux.wallzy.glass.ToggleRow
 import com.the1ux.wallzy.glass.Type
 import com.the1ux.wallzy.glass.pressable
 
-private val FEATURED = listOf("peak", "city", "wave", "lighthouse", "planet", "flower", "cactus-night")
+private val FEATURED = listOf(
+    "event-horizon", "sentinel", "cherry-hill", "clockwork", "half-jove", "dot-mind", "moonwatch", "peak", "afterglow", "water-gate", "city", "blue-marble",
+)
 private val HOME_STYLES = listOf(
+    "liquid-glass", "liquid-stack", "liquid-bubble", "blockbuster", "eclipse", "led-wall", "orbit-ring", "split-glass", "embers", "noir", "katana-light", "hud", "constellation",
     "slash", "cracked", "lightning", "talon", "shatter", "claw", "melt", "live-wire", "explode", "tiger", "half-half", "wildfire",
     "duo", "clear-stack", "station", "skyline", "loud-words", "flip", "novel", "bubble",
     "lagoon", "halo", "terminal", "signature", "twin-towers", "neon", "masthead", "dots",
 )
 
 @Composable
-fun HomeTab(state: LibraryState, actions: MainActions, padding: PaddingValues) {
+fun HomeTab(state: LibraryState, actions: MainActions, padding: PaddingValues, list: LazyListState, scroll: TitleScroll) {
     val context = LocalContext.current
     val moment by currentMoment()
     val byId = state.wallpapers.associateBy { it.id }
     val inset = PaddingValues(horizontal = 20.dp)
     LazyColumn(
         Modifier.fillMaxSize(),
+        list,
         contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { ScreenTitle(stringResource(R.string.app_name), Modifier.padding(inset), stringResource(R.string.home_subtitle)) }
+        item { ScreenTitle(scroll, Modifier.padding(inset), stringResource(R.string.home_subtitle)) }
         item {
             LazyRow(contentPadding = inset, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(FEATURED.filter { it in byId }, key = { it }) { id ->
@@ -164,15 +178,16 @@ private fun Section(title: String, modifier: Modifier = Modifier, action: String
 }
 
 @Composable
-fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingValues) {
+fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingValues, grid: LazyGridState, scroll: TitleScroll) {
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp),
         Modifier.fillMaxSize(),
+        grid,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { ScreenTitle(stringResource(R.string.tab_categories)) }
+        item(span = { GridItemSpan(maxLineSpan) }) { ScreenTitle(scroll) }
         items(state.wallpapers.byCategory().toList(), key = { it.first }) { (name, wallpapers) ->
             Box(
                 Modifier
@@ -202,27 +217,84 @@ fun CategoriesTab(state: LibraryState, actions: MainActions, padding: PaddingVal
 }
 
 @Composable
-fun FavouritesTab(state: LibraryState, actions: MainActions, padding: PaddingValues, onBrowse: () -> Unit) {
-    WallpaperGrid(
-        state.favourites, emptyList(), actions.openWallpaper, padding,
-        header = { ScreenTitle(stringResource(R.string.tab_favourites)) },
-        empty = {
-            Notice(
-                Lucide.Heart,
-                stringResource(R.string.favourites_empty_title),
-                stringResource(R.string.favourites_empty),
-                action = stringResource(R.string.browse),
-                onAction = onBrowse,
-            )
+fun FavouritesTab(
+    state: LibraryState,
+    actions: MainActions,
+    padding: PaddingValues,
+    grid: LazyGridState,
+    scroll: TitleScroll,
+    onBrowse: () -> Unit,
+) {
+    val whole: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    val card = Modifier.fillMaxWidth().aspectRatio(0.56f)
+    LazyVerticalGrid(
+        GridCells.Adaptive(150.dp),
+        Modifier.fillMaxSize(),
+        grid,
+        contentPadding = padding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = whole) { ScreenTitle(scroll) }
+        if (state.looks.isEmpty() && state.favourites.isEmpty()) {
+            item(span = whole) {
+                Notice(
+                    Lucide.Heart,
+                    stringResource(R.string.favourites_empty_title),
+                    stringResource(R.string.favourites_empty),
+                    action = stringResource(R.string.browse),
+                    onAction = onBrowse,
+                )
+            }
+        }
+        if (state.looks.isNotEmpty()) {
+            item(span = whole) { Section(stringResource(R.string.favourites_looks)) }
+            items(state.looks, key = { "look-${it.id}" }) { look ->
+                val name = state.wallpapers.find { it.id == look.wallpaperId }?.name ?: stringResource(R.string.your_photo)
+                val description = stringResource(R.string.look_description, name)
+                Box(
+                    Modifier.animateItem()
+                        .pressable { actions.openLook(look) }
+                        .then(card)
+                        .clip(RoundedCornerShape(26.dp))
+                        .semantics(mergeDescendants = true) { contentDescription = description },
+                ) { LookThumb(look, Modifier.fillMaxSize()) }
+            }
+        }
+        if (state.favourites.isNotEmpty()) {
+            if (state.looks.isNotEmpty()) item(span = whole) { Section(stringResource(R.string.favourites_wallpapers)) }
+            items(state.favourites, key = { it.id }) {
+                WallpaperCard(it, false, { actions.openWallpaper(it) }, Modifier.animateItem().then(card))
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, onBack: () -> Unit) {
+    val list = rememberLazyListState()
+    val scroll = remember(list) { list.forTitle() }
+    GlassScaffold(
+        content = { SettingsList(state, wallpaperActive, actions, screenPadding(top = 76.dp), list, scroll) },
+        controls = {
+            CollapsingTitle(stringResource(R.string.tab_settings), scroll, besideBack = true)
+            BackButton(onBack)
         },
     )
 }
 
 @Composable
-fun SettingsTab(state: LibraryState, wallpaperActive: Boolean, actions: MainActions, padding: PaddingValues) {
+private fun SettingsList(
+    state: LibraryState,
+    wallpaperActive: Boolean,
+    actions: MainActions,
+    padding: PaddingValues,
+    list: LazyListState,
+    scroll: TitleScroll,
+) {
     val settings = state.settings
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { ScreenTitle(stringResource(R.string.tab_settings)) }
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { ScreenTitle(scroll) }
         item { ProCard(state.isPro, actions.openPaywall) }
         item { GroupTitle(R.string.settings_appearance) }
         item {
@@ -249,6 +321,8 @@ fun SettingsTab(state: LibraryState, wallpaperActive: Boolean, actions: MainActi
                 ToggleRow(stringResource(R.string.tilt), settings.tilt, { v -> actions.update { it.copy(tilt = v) } })
             }
         }
+        item { GroupTitle(R.string.auto_group) }
+        item { Card { LinkRow(Lucide.RefreshCw, stringResource(R.string.auto_title), actions.openAutoChange) } }
         item { GroupTitle(R.string.settings_about) }
         item {
             Card {
@@ -264,7 +338,7 @@ fun SettingsTab(state: LibraryState, wallpaperActive: Boolean, actions: MainActi
                 }
             }
         }
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.TESTING) {
             item { GroupTitle(R.string.settings_testing) }
             item {
                 Card {
@@ -303,12 +377,12 @@ private fun ProCard(isPro: Boolean, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun GroupTitle(text: Int) = Label(
+fun GroupTitle(text: Int) = Label(
     stringResource(text), Modifier.padding(start = 6.dp, top = 8.dp).semantics { heading() }, Type.Caption, Palette.SecondaryText,
 )
 
 @Composable
-private fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
+fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
     Row(
         Modifier.pressable(onClick = onClick).fillMaxWidth().height(50.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

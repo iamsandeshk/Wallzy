@@ -17,8 +17,8 @@ android {
         applicationId = "com.the1ux.wallzy"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 7
+        versionName = "0.5.1"
     }
 
     signingConfigs {
@@ -33,10 +33,22 @@ android {
     }
 
     buildTypes {
+        // Settings offers a switch that unlocks Pro for testing.
+        debug { buildConfigField("boolean", "TESTING", "true") }
         release {
+            buildConfigField("boolean", "TESTING", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // For trying the app on a phone: as smooth as a release, which debug builds are not.
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+            isShrinkResources = false
+            buildConfigField("boolean", "TESTING", "true")
         }
     }
 

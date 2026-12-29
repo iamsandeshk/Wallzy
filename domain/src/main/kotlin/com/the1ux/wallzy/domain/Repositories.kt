@@ -16,6 +16,28 @@ interface FavouritesRepository {
     suspend fun toggle(id: String)
 }
 
+/**
+ * A wallpaper saved together with its clock. The picture comes from the catalogue, unless
+ * [layersId] says that it is kept on this phone: the user's photo, or a cutout they repaired.
+ */
+data class FavouriteLook(
+    val id: Long,
+    val wallpaperId: String?,
+    val layersId: String?,
+    val hasSubject: Boolean,
+    val scene: SceneSpec,
+)
+
+interface LooksRepository {
+    /** Newest first. */
+    val looks: Flow<List<FavouriteLook>>
+
+    /** Ignores the look's id and returns the new one. */
+    suspend fun add(look: FavouriteLook): Long
+
+    suspend fun remove(id: Long)
+}
+
 data class ClockPreset(val id: Long, val name: String, val clock: ClockSpec)
 
 interface PresetRepository {

@@ -8,9 +8,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.the1ux.wallzy.common.LocalLookImages
 import com.the1ux.wallzy.common.LocalWallpaperImages
 import com.the1ux.wallzy.domain.CatalogState
 import com.the1ux.wallzy.engine.image.DemoWallpapers
+import com.the1ux.wallzy.engine.image.FavouriteLooks
+import com.the1ux.wallzy.engine.image.LayerStore
 import com.the1ux.wallzy.glass.GlassStyle
 import com.the1ux.wallzy.glass.LocalGlassStyle
 import com.the1ux.wallzy.main.LibraryState
@@ -30,11 +33,12 @@ abstract class ScreenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     protected val demos by lazy { DemoWallpapers(RuntimeEnvironment.getApplication()) }
+    protected val lookStore by lazy { FavouriteLooks(FakeLooks(), LayerStore(RuntimeEnvironment.getApplication()), demos) }
     protected val library by lazy { LibraryState(CatalogState.Ready(demos.all), listOf("wave", "pines", "sail")) }
 
     protected fun show(style: GlassStyle = GlassStyle(), content: @Composable () -> Unit) {
         compose.setContent {
-            CompositionLocalProvider(LocalWallpaperImages provides demos, LocalGlassStyle provides style) { content() }
+            CompositionLocalProvider(LocalWallpaperImages provides demos, LocalLookImages provides lookStore, LocalGlassStyle provides style) { content() }
         }
         settle()
     }

@@ -1,6 +1,7 @@
 package com.the1ux.wallzy
 
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -37,13 +38,13 @@ class AppFlowTest {
 
     @Test
     fun aFreshInstallCanBrowseFavouriteAndCustomise() {
-        awaitDescription("First Light")
-        compose.onAllNodesWithContentDescription("First Light").onFirst().performClick()
+        awaitDescription("Event Horizon")
+        compose.onAllNodesWithContentDescription("Event Horizon").onFirst().performClick()
         awaitText("Customise")
         compose.onNodeWithContentDescription("Add to favourites").performClick()
         awaitDescription("Remove from favourites")
         compose.onNodeWithText("Customise").performClick()
-        awaitText("Presets")
+        awaitDescription("Presets")
         awaitText("Set wallpaper")
         back()
         awaitText("Customise")
@@ -51,7 +52,7 @@ class AppFlowTest {
         awaitDescription("Favourites")
         compose.onNodeWithContentDescription("Favourites").performClick()
         compose.onNodeWithContentDescription("Favourites").assertIsSelected()
-        awaitDescription("First Light")
+        awaitDescription("Event Horizon")
     }
 
     @Test
@@ -60,11 +61,14 @@ class AppFlowTest {
         compose.onNodeWithContentDescription("Search").performClick()
         awaitText("Abstract")
         compose.onNodeWithText("Abstract").performClick()
-        awaitDescription("Terracotta")
+        compose.waitUntil(15_000) { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription("Terracotta"))
         back()
         awaitDescription("Categories")
         compose.onNodeWithContentDescription("Categories").performClick()
-        awaitText("City")
+        awaitDescription("Categories")
+        compose.waitUntil(15_000) { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("City"))
         compose.onNodeWithText("City").performClick()
         awaitDescription("Blue Hour")
         compose.onNodeWithContentDescription("Blue Hour").performClick()
@@ -76,6 +80,7 @@ class AppFlowTest {
         back()
         awaitDescription("Blue Hour")
         back()
+        compose.onNodeWithContentDescription("Home").performClick()
         awaitDescription("Settings")
         compose.onNodeWithContentDescription("Settings").performClick()
         awaitText("Appearance")
@@ -86,10 +91,10 @@ class AppFlowTest {
 
     @Test
     fun aStyleFromHomeOpensInStudio() {
-        awaitDescription("First Light")
+        awaitDescription("Event Horizon")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Clock styles"))
-        compose.onNodeWithContentDescription("Slash").performClick()
+        compose.onNodeWithContentDescription("Liquid Stack").performClick()
         awaitText("Set wallpaper")
-        compose.onNode(hasText("Slash").and(isSelected())).assertExists()
+        compose.onNode(hasText("Liquid Stack").and(isSelected())).assertExists()
     }
 }

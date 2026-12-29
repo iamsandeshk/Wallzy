@@ -61,7 +61,7 @@
     <string name="favourite_add">Add to favourites</string>
     <string name="favourite_remove">Remove from favourites</string>
     <string name="favourites_empty_title">No favourites yet</string>
-    <string name="favourites_empty">Tap the heart on a wallpaper to keep it here.</string>
+    <string name="favourites_empty">Tap the heart on a wallpaper, or on one you\'ve customised in Studio, to keep it here.</string>
     <string name="browse">Browse wallpapers</string>
     <string name="error_catalog_title">Wallpapers didn\'t load</string>
     <string name="error_catalog">Check your connection and try again.</string>
@@ -130,4 +130,56 @@
     <string name="delete_preset_title">Delete this look?</string>
     <string name="delete_preset_message">“%1$s” will be removed. Wallpapers already using it won\'t change.</string>
     <string name="delete">Delete</string>
+    <string name="favourites_looks">With your clock</string>
+    <string name="favourites_wallpapers">Wallpapers</string>
+    <string name="your_photo">Your photo</string>
+    <string name="look_description">%1$s with your clock</string>
+    <string name="look_add">Save wallpaper and clock to favourites</string>
+    <string name="look_remove">Remove wallpaper and clock from favourites</string>
+    <string name="auto_group">Automatic change</string>
+    <string name="auto_title">Change wallpaper automatically</string>
+    <string name="auto_hint">The change happens while the screen is off or the next time you see your wallpaper.</string>
+    <string name="auto_inactive">Wallzy isn\'t your wallpaper yet, so nothing will change. Set it once and Wallzy does the rest.</string>
+    <string name="auto_source">Choose from</string>
+    <string name="auto_favourites">Favourites</string>
+    <string name="auto_folder">Folder</string>
+    <string name="auto_no_favourites">No favourites yet. Tap the heart on a few wallpapers first.</string>
+    <string name="auto_pick_folder">Choose folder</string>
+    <string name="auto_folder_hint">Every picture in the folder becomes a depth wallpaper with your clock.</string>
+    <string name="auto_folder_unreadable">This folder can\'t be opened any more. Choose it again.</string>
+    <string name="auto_folder_picker_missing">This phone has no folder picker.</string>
+    <plurals name="auto_pictures">
+        <item quantity="one">%d picture</item>
+        <item quantity="other">%d pictures</item>
+    </plurals>
+    <plurals name="auto_favourites_count">
+        <item quantity="one">%d favourite</item>
+        <item quantity="other">%d favourites</item>
+    </plurals>
+    <string name="auto_when">Change</string>
+    <string name="auto_hours">Hours</string>
+    <string name="auto_days">Days</string>
+    <string name="auto_week">Weekdays</string>
+    <plurals name="auto_n_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="auto_n_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="auto_n_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="auto_time">Time</string>
+    <string name="auto_hour">Hour</string>
+    <string name="auto_minute">Minute</string>
+    <string name="auto_shuffle">Shuffle</string>
+    <string name="auto_new_clock">New clock style each time</string>
+    <string name="auto_next">Next change: %1$s</string>
+    <string name="auto_change_now">Change now</string>
+    <string name="auto_changing">Changing…</string>
+    <string name="auto_problem_empty">There\'s nothing to change to yet.</string>
+    <string name="auto_problem_unreadable">Those pictures couldn\'t be opened.</string>
 </resources>

@@ -11,7 +11,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /** Clock colours taken from a picture, all readable against the part of it the clock covers. */
-class WallpaperColors(
+data class WallpaperColors(
     /** The typical colour behind the clock. */
     val background: Int,
     /** Near white or near black, warmed or cooled to suit the picture. */
@@ -116,7 +116,7 @@ class WallpaperPalette(layers: SceneLayers) {
         val washedOut = found.none { Color.colorToHSV(it, hsv); hsv[1] > 0.32f }
         // The background's opposite stays strong where none of the picture's own colours can.
         val opposite = if (goLight && washedOut && behindHsv[1] > 0.15f) listOf(readable((behindHsv[0] + 180) % 360, 0.65f)) else emptyList()
-        val vivids = (found + opposite).withIndex().sortedByDescending { (rank, color) ->
+        val vivids = (found + opposite).filter { WallpaperColors.contrast(it, behind) >= MIN_CONTRAST }.withIndex().sortedByDescending { (rank, color) ->
             Color.colorToHSV(color, hsv)
             (if (goLight) hsv[1] else hsv[1] * hsv[2] * 1.4f) - rank * 0.16f
         }.map { it.value }
@@ -136,6 +136,9 @@ class WallpaperPalette(layers: SceneLayers) {
         private const val WIDTH = 48
         private const val HEIGHT = 96
         private const val HUES = 24
+
+        /** A colour closer than this to what is behind it is not worth offering. */
+        private const val MIN_CONTRAST = 1.6f
 
         /** Light clocks are what people expect; dark ones are for pictures that really are pale. */
         private const val LIGHT_BIAS = 3.2f

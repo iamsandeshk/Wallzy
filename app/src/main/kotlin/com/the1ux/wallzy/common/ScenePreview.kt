@@ -17,8 +17,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -33,7 +31,6 @@ import com.the1ux.wallzy.R
 import com.the1ux.wallzy.domain.SceneSpec
 import com.the1ux.wallzy.engine.clock.ClockMoment
 import com.the1ux.wallzy.engine.scene.SceneLayers
-import com.the1ux.wallzy.engine.scene.SceneRenderer
 import com.the1ux.wallzy.engine.scene.TiltFilter
 import com.the1ux.wallzy.engine.scene.TiltSensor
 import kotlin.math.abs
@@ -50,8 +47,8 @@ fun ScenePreview(
     onMoveClock: ((x: Float, y: Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val renderer = remember { SceneRenderer(context) }
     val moment by currentMoment(context)
+    val smooth = rememberSmoothScene(layers, scene, moment)
     val tilt by rememberTilt(scene.tilt.enabled && scene.tilt.strength > 0f)
     val current by rememberUpdatedState(scene)
     val move by rememberUpdatedState(onMoveClock)
@@ -61,6 +58,7 @@ fun ScenePreview(
 
     Canvas(
         modifier
+            .then(smooth.measure)
             .semantics { contentDescription = description }
             .pointerInput(Unit) { detectTapGestures { tap() } }
             .pointerInput(movable) {
@@ -81,11 +79,7 @@ fun ScenePreview(
                 }
             },
     ) {
-        drawIntoCanvas {
-            renderer.draw(
-                it.nativeCanvas, size.width.toInt(), size.height.toInt(), layers, scene, moment, tilt.x, tilt.y,
-            )
-        }
+        with(smooth) { draw(tilt) }
     }
 }
 

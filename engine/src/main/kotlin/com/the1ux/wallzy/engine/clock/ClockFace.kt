@@ -34,12 +34,18 @@ class ClockFace(
     val anchorY: Float,
     /** Where the clock itself starts inside the bitmaps. */
     val top: Float,
+    /** Glass digits belonging to each layer, still to be drawn over its bitmap. */
+    val behindGlass: LiquidGlass? = null,
+    val frontGlass: LiquidGlass? = null,
 )
 
 class ClockFaceBuilder(private val assets: ClockAssets) {
 
-    /** [colors] are the wallpaper's, used unless the spec turns matching off or sets its own. */
-    fun build(spec: ClockSpec, moment: ClockMoment, widthPx: Int, colors: WallpaperColors? = null): ClockFace {
+    /**
+     * [colors] are the wallpaper's, used unless the spec turns matching off or sets its own. With
+     * [looseGlass] any glass is handed over apart from the bitmaps, for the caller to draw.
+     */
+    fun build(spec: ClockSpec, moment: ClockMoment, widthPx: Int, colors: WallpaperColors? = null, looseGlass: Boolean = false): ClockFace {
         val style = assets.style(spec.styleId)
         val layout = assets.layouts.getValue(style.layout)
         val round = layout.elements.any { it.type == ElementType.DIAL || it.type == ElementType.RING }
@@ -53,22 +59,36 @@ class ClockFaceBuilder(private val assets: ClockAssets) {
         val bitmapWidth = ceil(w + 2 * margin).toInt()
         val bitmapHeight = ceil(w * layout.height * stretch + 2 * margin).toInt()
 
-        fun layer(front: Boolean): Bitmap? {
+        val matrix = Matrix().apply {
+            setTranslate(margin, margin)
+            preRotate(rotation, w / 2f, layout.anchor * stretch * w)
+            preTranslate(-style.skew * layout.anchor * stretch * w, 0f)
+            preSkew(style.skew, 0f)
+        }
+
+        fun layer(front: Boolean): Pair<Bitmap, LiquidGlass?>? {
             val elements = layout.elements.filter { (it.part != ClockPart.DATE || spec.showDate) }
             val drawing = Drawing(spec, style, moment, w, stretch, front, colors.takeIf { spec.matchWallpaper })
             if (elements.none(drawing::isVisible)) return null
             val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
-            drawing.canvas = Canvas(bitmap).apply {
-                translate(margin, margin)
-                rotate(rotation, w / 2f, layout.anchor * stretch * w)
-                translate(-style.skew * layout.anchor * stretch * w, 0f)
-                skew(style.skew, 0f)
-            }
+            drawing.canvas = Canvas(bitmap).apply { concat(matrix) }
             elements.forEach(drawing::draw)
             drawing.finish()
-            return bitmap
+            val glass = drawing.glass?.let {
+                it.transform(matrix)
+                LiquidGlass(it, bitmapWidth, bitmapHeight, w, drawing.primary)
+            }
+            if (glass != null && !looseGlass) {
+                glass.drawSheen(Canvas(bitmap), 0f, 0f, Paint())
+                return bitmap to null
+            }
+            return bitmap to glass
         }
-        return ClockFace(layer(false), layer(true), margin + w / 2f, margin + layout.anchor * stretch * w, margin)
+        val behind = layer(false)
+        val over = layer(true)
+        return ClockFace(
+            behind?.first, over?.first, margin + w / 2f, margin + layout.anchor * stretch * w, margin, behind?.second, over?.second,
+        )
     }
 
     private inner class Drawing(
@@ -82,8 +102,12 @@ class ClockFaceBuilder(private val assets: ClockAssets) {
     ) {
         lateinit var canvas: Canvas
 
-        private val primary = style.primary(spec, colors)
+        val primary = style.primary(spec, colors)
         private val accent = style.accent(spec, colors)
+
+        /** The digits to be made of glass, when the style asks for it. */
+        var glass: Path? = null
+            private set
 
         /** The time's digits, held back until all are known when an effect runs across them. */
         private val digits = ArrayList<Digit>()
@@ -298,6 +322,15 @@ class ClockFaceBuilder(private val assets: ClockAssets) {
             val outlined = style.fill == ClockFill.OUTLINE ||
                 (style.fill == ClockFill.HALF_OUTLINE && part == ClockPart.MINUTES)
             when {
+                style.fill == ClockFill.LIQUID -> {
+                    val solid = shape.merged()
+                    glass = glass?.plus(solid) ?: solid
+                    // Only the soft shadow around the glass: what is under it is hidden by the glass itself.
+                    canvas.save()
+                    canvas.clipOutPath(solid)
+                    canvas.drawPath(solid, fill(Color.BLACK).apply { setShadowLayer(w * 0.03f, 0f, w * 0.008f, Color.argb(70, 0, 0, 0)) })
+                    canvas.restore()
+                }
                 outlined -> canvas.drawPath(shape.merged(), stroke(color, w * 0.011f))
                 style.fill == ClockFill.GLASS -> {
                     val merged = shape.merged()

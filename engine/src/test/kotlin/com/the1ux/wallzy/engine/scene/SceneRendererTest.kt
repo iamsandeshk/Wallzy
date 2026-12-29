@@ -69,6 +69,25 @@ class SceneRendererTest {
     }
 
     @Test
+    fun `a prepared clock is ready for every renderer, wherever it is moved`() {
+        val cache = SceneCache()
+        val layers = blockLayers()
+        val scene = SceneSpec(ClockSpec(styleId = "cracked", centerY = 0.3f))
+        val first = SceneRenderer(context, cache)
+        fun SceneRenderer.ready(scene: SceneSpec) = isReady(540, 1200, layers, scene, moment)
+        assertTrue(!first.ready(scene))
+        first.prepare(540, 1200, layers, scene, moment)
+        assertTrue(first.ready(scene) && SceneRenderer(context, cache).ready(scene))
+        assertTrue(first.ready(scene.copy(clock = scene.clock.copy(centerX = 0.2f))))
+        assertTrue(!first.ready(scene.copy(clock = scene.clock.copy(styleId = "duo"))))
+
+        // What is on screen must outlive the shared cache, or the clock would vanish.
+        first.draw(Canvas(Bitmap.createBitmap(540, 1200, Bitmap.Config.ARGB_8888)), 540, 1200, layers, scene, moment)
+        cache.clear()
+        assertTrue(first.ready(scene))
+    }
+
+    @Test
     fun `rebuilding layers replaces the subject behind the clock`() {
         val source = Bitmap.createBitmap(600, 1300, Bitmap.Config.ARGB_8888).apply {
             eraseColor(BLUE)
@@ -96,12 +115,35 @@ class SceneRendererTest {
     }
 
     @Test
+    fun `every demo has a subject in front of its clock, and leaves the time readable`() = runBlocking {
+        val demos = DemoWallpapers(context)
+        val clear = Bitmap.createBitmap(4, 8, Bitmap.Config.ARGB_8888)
+        fun visible(layers: SceneLayers, clock: ClockSpec): Int {
+            fun draw(alpha: Float) = IntArray(180 * 400).also { out ->
+                val b = Bitmap.createBitmap(180, 400, Bitmap.Config.ARGB_8888)
+                renderer.draw(Canvas(b), 180, 400, layers, SceneSpec(clock), moment, 0f, 0f, alpha)
+                b.getPixels(out, 0, 180, 0, 0, 180, 400)
+            }
+            val with = draw(1f)
+            val without = draw(0f)
+            return with.indices.count { with[it] != without[it] }
+        }
+        val wrong = demos.all.mapNotNull { demo ->
+            val layers = demos.thumbnail(demo.id)
+            val clock = demo.clock
+            val share = visible(layers, clock) / visible(SceneLayers(layers.background, clear), clock).toFloat()
+            "${demo.id} $share".takeIf { share !in 0.45f..0.985f }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
     fun `demo wallpapers render`() = runBlocking {
         val demos = DemoWallpapers(context)
         for (demo in demos.all) {
             val layers = demos.layers(demo.id)
             assertEquals(layers.background.width, layers.subject!!.width)
-            render(layers, SceneSpec(ClockSpec(centerY = demo.clockY)), name = demo.id)
+            render(layers, SceneSpec(demo.clock), name = demo.id)
         }
         // The automatic path on the same picture, at full tilt, where a bad fill would show.
         val layers = demos.layers("balloon")
